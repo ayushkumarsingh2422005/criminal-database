@@ -26,12 +26,14 @@ import {
 import { criminalStatusSelectOptions } from "@/lib/criminal-status";
 import { recordTypeSelectOptions } from "@/lib/record-type";
 import { useCaseTypes, usePoliceStations } from "@/lib/hooks/use-lookups";
+import { CRIME_HEADS } from "@/lib/crime-heads";
 import { useAppSession } from "@/components/session/SessionProvider";
 import type { CriminalRecord } from "@/lib/criminal-mapper";
 
 export default function SearchPage() {
   const session = useAppSession();
   const isIo = session.role === "io";
+  const isAdminLevel = session.role === "admin" || session.role === "superadmin";
 
   const [filters, setFilters] = useState<CriminalSearchFilters>(emptySearchFilters);
   const [districtSelect, setDistrictSelect] = useState("");
@@ -44,6 +46,7 @@ export default function SearchPage() {
   const [limit, setLimit] = useState(10);
   const { items: caseTypes } = useCaseTypes();
   const { items: policeStations } = usePoliceStations();
+  const { items: allPoliceStations } = usePoliceStations({ all: true });
 
   function districtFilterValue(select: string, custom: string) {
     return resolveDistrictForSave(select, custom);
@@ -105,13 +108,44 @@ export default function SearchPage() {
           isIo
             ? "Assigned criminals only — view, upload photos, and verify."
             : session.role === "admin"
-              ? `Search all criminals — edit only for ${session.policeStationName ?? "your PS"}`
+              ? `Records whose address is ${session.policeStationName ?? "your thana"}, plus every case registered here. Only the address thana can edit.`
               : "अपराधी खोज — filter by personal details, criminal history, vehicles, associates, and more."
         }
       />
 
       <Card title="Search Filters" subtitle="खोज फ़िल्टर">
         <form onSubmit={handleSearch} className="space-y-8">
+          {isAdminLevel ? (
+            <section className="space-y-4">
+              <SectionTitle en="Admin filters" hi="प्रशासन फ़िल्टर" />
+              <p className="text-xs text-[var(--color-muted)]">
+                Thana-wise includes the address thana and every thana named on a case. Head-wise groups criminal history by crime head.
+              </p>
+              <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Select
+                  label="Thana / थाना"
+                  value={filters.thana}
+                  onChange={set("thana")}
+                  options={[
+                    { value: "", label: "All thanas / सभी थाना" },
+                    ...allPoliceStations.map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                />
+                <Select
+                  label="Crime head / अपराध हेड"
+                  value={filters.crimeHead}
+                  onChange={set("crimeHead")}
+                  options={[
+                    { value: "", label: "All heads / सभी हेड" },
+                    ...CRIME_HEADS.map((head) => ({
+                      value: head.id,
+                      label: `${head.en} / ${head.hi}`,
+                    })),
+                  ]}
+                />
+              </section>
+            </section>
+          ) : null}
           <section className="space-y-4">
             <SectionTitle en="Personal & Address" hi="व्यक्तिगत व पता" />
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

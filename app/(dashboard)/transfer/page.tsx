@@ -18,6 +18,7 @@ import {
   DataTableRow,
 } from "@/components/ui/DataTable";
 import { useAppSession } from "@/components/session/SessionProvider";
+import { canManageCriminalRecord } from "@/lib/criminal-access-shared";
 import { useTransferPoliceStations } from "@/lib/hooks/use-lookups";
 import type { CriminalRecord } from "@/lib/criminal-mapper";
 
@@ -101,14 +102,18 @@ export default function TransferPage() {
         out.filter((t: TransferRow) => t.status === "pending").map((t: TransferRow) => t.criminalId)
       );
       setCriminals(
-        (criminalsData.items ?? []).filter((c: CriminalRecord) => !pendingIds.has(c.id))
+        (criminalsData.items ?? []).filter(
+          (c: CriminalRecord) =>
+            !pendingIds.has(c.id) &&
+            canManageCriminalRecord(session.role, session.policeStationId, c)
+        )
       );
     } catch {
       setError("Failed to load data");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [session.role, session.policeStationId]);
 
   useEffect(() => {
     load();
@@ -146,7 +151,7 @@ export default function TransferPage() {
   }
 
   async function handleAccept(id: string) {
-    if (!confirm("Accept this transfer? The criminal will move to your police station.")) {
+    if (!confirm("Accept this transfer? Your thana will manage this person. Cases stay visible at the thana where each case is registered.")) {
       return;
     }
     const res = await fetch(`/api/transfers/${id}/accept`, { method: "POST" });
@@ -178,14 +183,14 @@ export default function TransferPage() {
     <section className="w-full space-y-6">
       <PageHeader
         title="Transfer Criminal"
-        subtitle={`Request to move a record from ${session.policeStationName ?? "your PS"} to another police station. The receiving PS must accept.`}
+        subtitle={`Move management from ${session.policeStationName ?? "your thana"} to another thana. The receiving station accepts and becomes the address thana. Each case stays visible where it is registered.`}
       />
 
       {error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
 
-      <Card title="New transfer request" subtitle="Select a criminal under your PS and destination station">
+      <Card title="New transfer request" subtitle="People whose address is at your thana">
         <form onSubmit={handleCreate} className="space-y-4">
           <section className="grid gap-4 sm:grid-cols-2">
             <Select
@@ -241,7 +246,7 @@ export default function TransferPage() {
 
       <Card
         title="Incoming requests"
-        subtitle={`${incomingPending.length} pending — accept to receive the criminal at ${session.policeStationName ?? "your PS"}`}
+        subtitle={`${incomingPending.length} pending — accept to manage this person at ${session.policeStationName ?? "your thana"}. Cases stay visible where they are registered.`}
       >
         {loading ? (
           <p className="py-8 text-center text-sm text-[var(--color-muted)]">Loading…</p>

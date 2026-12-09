@@ -23,6 +23,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { href: "/", label: "Home" },
   { href: "/search", label: "Search" },
+  { href: "/verification", label: "Verification" },
   { href: "/criminals", label: "Criminal Management", adminOnly: true, ioHidden: true },
   { href: "/transfer", label: "Transfer", psAdminOnly: true, ioHidden: true },
   {

@@ -308,6 +308,9 @@ export function CriminalForm({
               <p className="rounded-lg border border-[var(--color-border)] bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">
                 {session.policeStationName ?? "Your allotted PS"}
               </p>
+              <p className="text-xs text-[var(--color-muted)]">
+                Your thana manages this person. Each case is shown at the case police station you select; that thana can view the record only.
+              </p>
             </section>
           ) : (
             <Select

@@ -11,7 +11,7 @@ import type { SessionPayload } from "@/lib/types";
 import {
   applyScopedAdminWrite,
   assertCriminalAccess,
-  criminalBelongsToPoliceStation,
+  criminalManagedByPoliceStation,
   getScopedPoliceStationId,
   isSuperAdmin,
 } from "@/lib/admin-scope";
@@ -156,8 +156,11 @@ export async function createTransferRequest(
   const criminal = await CriminalModel.findById(criminalId);
   await assertCriminalAccess(session, criminal);
 
-  if (!criminalBelongsToPoliceStation(criminal!, fromPsId)) {
-    throw new AuthError("This criminal is not under your police station", 403);
+  if (!criminalManagedByPoliceStation(criminal!, fromPsId)) {
+    throw new AuthError(
+      "Only the police station of this person's address can transfer them",
+      403
+    );
   }
 
   const existingPending = await CriminalTransferModel.findPendingByCriminalId(
@@ -193,7 +196,8 @@ async function applyTransferToCriminal(
 ): Promise<void> {
   const patch = applyScopedAdminWrite(
     criminal as Omit<Criminal, "_id">,
-    toPsId
+    toPsId,
+    { moveAddresses: true }
   );
   const col = await getCriminalCollection();
   await col.updateOne(
@@ -226,10 +230,10 @@ export async function acceptTransfer(
   }
 
   if (
-    !criminalBelongsToPoliceStation(criminal, transfer.fromPoliceStationId)
+    !criminalManagedByPoliceStation(criminal, transfer.fromPoliceStationId)
   ) {
     throw new AuthError(
-      "Criminal is no longer under the sending police station",
+      "This person is no longer managed by the sending police station",
       409
     );
   }

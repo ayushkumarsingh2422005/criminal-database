@@ -28,6 +28,7 @@ import {
 } from "@/lib/record-type";
 import { VerificationPanel } from "@/components/criminals/VerificationPanel";
 import { DagiVerificationPanel } from "@/components/criminals/DagiVerificationPanel";
+import { VerifyDagiButton } from "@/components/criminals/VerifyDagiButton";
 import { VerifyCriminalButton } from "@/components/criminals/VerifyCriminalButton";
 import { IoPhotoPanel } from "@/components/criminals/IoPhotoPanel";
 import { DownloadPdfButton } from "./DownloadPdfButton";
@@ -360,6 +361,13 @@ export function CriminalDetailView({
         <span className="text-slate-800">Criminal Detail</span>
       </nav>
 
+      {viewOnly ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          View only. This thana can see the record because a case is registered here.
+          Only the police station of the person&apos;s address can edit, verify, or delete it.
+        </p>
+      ) : null}
+
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <section>
@@ -383,6 +391,12 @@ export function CriminalDetailView({
             )}
             {criminal.verificationStatus ? (
               <VerificationStatusBadge status={criminal.verificationStatus} />
+            ) : null}
+            {markedDagi && criminal.dagiVerificationStatus ? (
+              <span className="inline-flex items-center gap-1">
+                <span className="text-xs font-semibold text-amber-800">Dagi</span>
+                <VerificationStatusBadge status={criminal.dagiVerificationStatus} />
+              </span>
             ) : null}
             <CriminalStatusBadge status={criminal.criminalStatus} />
             {viewOnly ? (
@@ -795,8 +809,15 @@ export function CriminalDetailView({
         </section>
       )}
 
-      {(ioMode || canManage) && !markedDagi ? (
+      {ioMode || canManage ? (
         <VerifyCriminalButton
+          variant="fab"
+          criminalId={criminal.id}
+          onVerified={handleVerified}
+        />
+      ) : null}
+      {(ioMode || canManage) && markedDagi ? (
+        <VerifyDagiButton
           variant="fab"
           criminalId={criminal.id}
           onVerified={handleVerified}

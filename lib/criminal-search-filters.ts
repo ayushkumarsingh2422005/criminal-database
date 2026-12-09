@@ -16,6 +16,10 @@ export interface CriminalSearchFilters {
   historyCrimeType: string;
   historyYear: string;
   historyCasePS: string;
+  /** Admin: address thana or case thana */
+  thana: string;
+  /** Admin: crime head id (murder, theft, ndps, …) */
+  crimeHead: string;
   sectionAct: string;
   vehicleNumber: string;
   criminalStatus: string;
@@ -39,6 +43,8 @@ export const emptySearchFilters = (): CriminalSearchFilters => ({
   historyCrimeType: "all",
   historyYear: "",
   historyCasePS: "",
+  thana: "",
+  crimeHead: "",
   sectionAct: "",
   vehicleNumber: "",
   criminalStatus: "all",

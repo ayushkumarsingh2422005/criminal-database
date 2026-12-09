@@ -2,7 +2,7 @@ import { DEFAULT_STATE } from "@/lib/indian-states";
 import "server-only";
 
 import { ObjectId, type Filter } from "mongodb";
-import type { Criminal, CriminalAddress, CriminalHistoryEntry } from "@/models/Criminal";
+import type { Criminal, CriminalAddress } from "@/models/Criminal";
 import { AdminModel } from "@/models/Admin";
 import { AuthError, isIo } from "@/lib/auth";
 import type { SessionPayload } from "@/lib/types";
@@ -38,26 +38,42 @@ export function buildIoAssignmentFilter(ioId: string | ObjectId): Filter<Crimina
 export async function buildSessionCriminalScopeFilter(
   session: SessionPayload
 ): Promise<Filter<Criminal>> {
+  if (isSuperAdmin(session)) return {};
+
+  const psId = await getScopedPoliceStationId(session);
+  if (!psId) return {};
+
+  const visibleAtPs = buildPoliceStationScopeFilter(psId);
   if (isIo(session)) {
-    const psId = await getScopedPoliceStationId(session);
-    const ioFilter = buildIoAssignmentFilter(session.sub);
-    if (!psId) return ioFilter;
-    return mergeCriminalFilters(ioFilter, buildPoliceStationScopeFilter(psId));
+    return mergeCriminalFilters(buildIoAssignmentFilter(session.sub), visibleAtPs);
   }
 
-  // Superadmin and PS admin: no list filter — all criminals visible (write still scoped).
-  return {};
+  // PS admin: address records, plus every record that has a case at this thana.
+  return visibleAtPs;
 }
 
-export function criminalBelongsToPoliceStation(
+/** Address thana manages the person. Case thanas can view only. */
+export function criminalManagedByPoliceStation(
   criminal: Criminal,
   policeStationId: ObjectId
 ): boolean {
   const id = policeStationId.toString();
   const matches = (value?: ObjectId) => value?.toString() === id;
+  return (
+    matches(criminal.permanentAddress?.policeStationId) ||
+    matches(criminal.presentAddress?.policeStationId)
+  );
+}
 
-  if (matches(criminal.permanentAddress?.policeStationId)) return true;
-  if (matches(criminal.presentAddress?.policeStationId)) return true;
+/** Shown at the address thana and at every thana named on a case. */
+export function criminalBelongsToPoliceStation(
+  criminal: Criminal,
+  policeStationId: ObjectId
+): boolean {
+  if (criminalManagedByPoliceStation(criminal, policeStationId)) return true;
+
+  const id = policeStationId.toString();
+  const matches = (value?: ObjectId) => value?.toString() === id;
 
   for (const row of criminal.criminalHistory ?? []) {
     if (matches(row.casePoliceStationId)) return true;
@@ -115,7 +131,15 @@ export async function assertCriminalAccess(
     return;
   }
 
-  // Superadmin and PS admin may view any criminal record.
+  const psId = await getScopedPoliceStationId(session);
+  if (!psId) return;
+
+  if (!criminalBelongsToPoliceStation(criminal, psId)) {
+    throw new AuthError(
+      "This record is not linked to your police station. It is shown at the address thana and at every thana that has a case.",
+      403
+    );
+  }
 }
 
 /** IO: assigned criminals only. Admins: modify only records under their PS (superadmin: any). */
@@ -130,7 +154,7 @@ export async function assertCriminalMutateAccess(
   await assertCriminalWriteAccess(session, criminal);
 }
 
-/** Edit, delete, verify, upload — only for records under the admin's PS (or any for superadmin). */
+/** Edit, delete, verify, upload — address thana only (superadmin: any). */
 export async function assertCriminalWriteAccess(
   session: SessionPayload,
   criminal: Criminal | null
@@ -149,44 +173,53 @@ export async function assertCriminalWriteAccess(
   const psId = await getScopedPoliceStationId(session);
   if (!psId) return;
 
-  if (!criminalBelongsToPoliceStation(criminal, psId)) {
+  if (!criminalManagedByPoliceStation(criminal, psId)) {
     throw new AuthError(
-      "You can only modify records for your police station. View-only access for other stations.",
+      "Only the police station of this person's address can edit this record. Your thana can view it because a case is registered here.",
       403
     );
   }
 }
 
-function withPoliceStation(
+function assignAddressStation(
   addr: CriminalAddress | undefined,
-  psId: ObjectId
+  psId: ObjectId,
+  force: boolean
 ): CriminalAddress {
   const line = addr?.line?.trim() || "—";
+  const existing = addr?.policeStationId;
+  const keepOtherThana = !force && existing && !existing.equals(psId);
   return {
     line,
-    policeStationId: psId,
+    policeStationId: keepOtherThana ? existing : psId,
     ...(addr?.district ? { district: addr.district } : {}),
     state: addr?.state ?? DEFAULT_STATE,
   };
 }
 
-/** Force saved criminal data to the admin's allotted police station. */
+/**
+ * A thana admin owns the address at their station.
+ * Case police stations are left as entered, so each case stays visible at that thana.
+ * Transfer passes moveAddresses so both addresses move to the receiving thana.
+ */
 export function applyScopedAdminWrite(
   parsed: Omit<Criminal, "_id">,
-  policeStationId: ObjectId
+  policeStationId: ObjectId,
+  options?: { moveAddresses?: boolean }
 ): Omit<Criminal, "_id"> {
-  const history: CriminalHistoryEntry[] = (parsed.criminalHistory ?? []).map(
-    (row) => ({
-      ...row,
-      casePoliceStationId: policeStationId,
-    })
-  );
-
+  const force = options?.moveAddresses === true;
   return {
     ...parsed,
-    permanentAddress: withPoliceStation(parsed.permanentAddress, policeStationId),
-    presentAddress: withPoliceStation(parsed.presentAddress, policeStationId),
-    criminalHistory: history,
+    permanentAddress: assignAddressStation(
+      parsed.permanentAddress,
+      policeStationId,
+      force
+    ),
+    presentAddress: assignAddressStation(
+      parsed.presentAddress,
+      policeStationId,
+      force
+    ),
   };
 }
 

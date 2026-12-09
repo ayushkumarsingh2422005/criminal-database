@@ -12,7 +12,7 @@ export function VerifyCriminalButton({
   criminalId,
   onVerified,
   variant = "inline",
-  withRemark = false,
+  withRemark = true,
 }: {
   criminalId: string;
   onVerified?: (record: CriminalRecord) => void;

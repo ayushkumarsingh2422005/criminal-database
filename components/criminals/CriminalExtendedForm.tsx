@@ -100,6 +100,9 @@ export function CriminalExtendedForm({
             })
           }
         />
+        <p className="text-xs text-[var(--color-muted)]">
+          Pick the thana where this case is registered. That thana will see the person, view only. The address thana keeps edit rights.
+        </p>
         {value.criminalHistory.map((row, i) => (
           <article
             key={i}

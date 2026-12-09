@@ -9,9 +9,26 @@ import {
   buildPoliceStationScopeFilter,
   mergeCriminalFilters,
 } from "@/lib/admin-scope";
+import { crimeHeadById } from "@/lib/crime-heads";
+
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 function regex(value: string) {
-  return { $regex: value, $options: "i" as const };
+  return { $regex: escapeRegex(value), $options: "i" as const };
+}
+
+/** Patterns may include ^ and $ anchors; other characters are escaped. */
+function patternRegex(pattern: string) {
+  const anchoredStart = pattern.startsWith("^");
+  const anchoredEnd = pattern.endsWith("$");
+  const core = pattern.replace(/^\^/, "").replace(/\$$/, "");
+  const body = escapeRegex(core);
+  return {
+    $regex: `${anchoredStart ? "^" : ""}${body}${anchoredEnd ? "$" : ""}`,
+    $options: "i" as const,
+  };
 }
 
 function pushRegex(conditions: Filter<Criminal>[], field: string, value: string | null) {
@@ -96,9 +113,7 @@ export async function buildCriminalFilter(
     });
   }
 
-  const addressPsId = await resolvePoliceStationObjectId(
-    get("addressPoliceStation") ?? (params instanceof URLSearchParams ? params.get("thana") : null)
-  );
+  const addressPsId = await resolvePoliceStationObjectId(get("addressPoliceStation"));
   if (addressPsId) {
     const addressType = get("addressType") || "any";
     if (addressType === "permanent") {
@@ -116,6 +131,27 @@ export async function buildCriminalFilter(
   }
 
   pushRegex(conditions, "criminalHistory.sectionAct", get("sectionAct"));
+
+  const thanaId = await resolvePoliceStationObjectId(get("thana"));
+  if (thanaId) {
+    conditions.push({
+      $or: [
+        { "permanentAddress.policeStationId": thanaId },
+        { "presentAddress.policeStationId": thanaId },
+        { "criminalHistory.casePoliceStationId": thanaId },
+        { "criminalHistory.policeStationId": thanaId },
+      ],
+    });
+  }
+
+  const head = crimeHeadById(get("crimeHead"));
+  if (head) {
+    conditions.push({
+      $or: head.patterns.map((pattern) => ({
+        "criminalHistory.crimeType": patternRegex(pattern),
+      })),
+    });
+  }
 
   const historyPsId = await resolvePoliceStationObjectId(get("historyCasePS"));
   if (historyPsId) {

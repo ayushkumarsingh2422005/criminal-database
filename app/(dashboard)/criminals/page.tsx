@@ -96,7 +96,7 @@ export default function CriminalManagementPage() {
         title="Criminal Management"
         subtitle={
           isScopedAdmin
-            ? `View all records — add, edit, and delete only for ${session.policeStationName ?? "your PS"}`
+            ? `${session.policeStationName ?? "Your thana"} manages people whose address is here. A case also shows at every thana named on that case — those thanas can only view it.`
             : session.role === "superadmin"
               ? "अपराधी प्रबंधन — Dagi is a subset of Criminal"
               : "अपराधी प्रबंधन — all Dagis are Criminals; not all Criminals are Dagis"
@@ -113,7 +113,14 @@ export default function CriminalManagementPage() {
         }
       />
 
-      <Card title="All Criminal Records" subtitle="Dagi = subset of Criminal">
+      <Card
+        title={isScopedAdmin ? "Records at your thana" : "All Criminal Records"}
+        subtitle={
+          isScopedAdmin
+            ? "Address records you manage, and cases registered at your thana"
+            : "Dagi = subset of Criminal"
+        }
+      >
         <div className="mb-4 max-w-xs">
           <Select
             label="Dagi filter / दागी फ़िल्टर"
