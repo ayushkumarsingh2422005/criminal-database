@@ -65,6 +65,7 @@ export const CRIMINAL_FIELDS = {
     en: "Livelihood Verification Process",
     hi: "जीविकोपाजन के साधन के सत्यापन की प्रक्रिया",
   },
+  remark: { en: "Remark", hi: "टिप्पणी" },
   assignedIo: {
     en: "Investigation Officer (IO)",
     hi: "जांच अधिकारी",

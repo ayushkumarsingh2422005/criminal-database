@@ -21,14 +21,13 @@ import { canManageCriminalRecord } from "@/lib/criminal-access-shared";
 import { useAppSession } from "@/components/session/SessionProvider";
 import { criminalStatusLabel } from "@/lib/criminal-status";
 import {
+  dagiVerificationIntervalLabel,
   isDagi,
   recordIdFieldLabel,
   recordPrimaryId,
   recordTypeLabel,
 } from "@/lib/record-type";
 import { VerificationPanel } from "@/components/criminals/VerificationPanel";
-import { DagiVerificationPanel } from "@/components/criminals/DagiVerificationPanel";
-import { VerifyDagiButton } from "@/components/criminals/VerifyDagiButton";
 import { VerifyCriminalButton } from "@/components/criminals/VerifyCriminalButton";
 import { IoPhotoPanel } from "@/components/criminals/IoPhotoPanel";
 import { DownloadPdfButton } from "./DownloadPdfButton";
@@ -392,12 +391,6 @@ export function CriminalDetailView({
             {criminal.verificationStatus ? (
               <VerificationStatusBadge status={criminal.verificationStatus} />
             ) : null}
-            {markedDagi && criminal.dagiVerificationStatus ? (
-              <span className="inline-flex items-center gap-1">
-                <span className="text-xs font-semibold text-amber-800">Dagi</span>
-                <VerificationStatusBadge status={criminal.dagiVerificationStatus} />
-              </span>
-            ) : null}
             <CriminalStatusBadge status={criminal.criminalStatus} />
             {viewOnly ? (
               <Badge variant="default">View only / केवल देखें</Badge>
@@ -501,6 +494,13 @@ export function CriminalDetailView({
                 value={criminal.dagiNumber}
               />
             ) : null}
+            {markedDagi ? (
+              <SummaryRow
+                labelEn={CRIMINAL_FIELDS.dagiVerificationFrequencyDays.en}
+                labelHi={CRIMINAL_FIELDS.dagiVerificationFrequencyDays.hi}
+                value={dagiVerificationIntervalLabel(criminal.dagiVerificationFrequencyDays)}
+              />
+            ) : null}
             <SummaryRow
               labelEn={CRIMINAL_FIELDS.name.en}
               labelHi={CRIMINAL_FIELDS.name.hi}
@@ -552,6 +552,11 @@ export function CriminalDetailView({
               labelEn={CRIMINAL_FIELDS.livelihoodVerification.en}
               labelHi={CRIMINAL_FIELDS.livelihoodVerification.hi}
               value={criminal.livelihoodVerification}
+            />
+            <SummaryRow
+              labelEn={CRIMINAL_FIELDS.remark.en}
+              labelHi={CRIMINAL_FIELDS.remark.hi}
+              value={criminal.remark}
             />
             <SummaryRow
               labelEn={EXTENDED_FIELDS.criminalHistory.en}
@@ -622,6 +627,11 @@ export function CriminalDetailView({
                 labelEn={CRIMINAL_FIELDS.livelihoodVerification.en}
                 labelHi={CRIMINAL_FIELDS.livelihoodVerification.hi}
                 value={criminal.livelihoodVerification}
+              />
+              <SummaryRow
+                labelEn={CRIMINAL_FIELDS.remark.en}
+                labelHi={CRIMINAL_FIELDS.remark.hi}
+                value={criminal.remark}
               />
             </section>
           </Card>
@@ -796,15 +806,6 @@ export function CriminalDetailView({
                 onVerified={handleVerified}
               />
             </Card>
-            {markedDagi ? (
-              <Card title="Dagi Verification" subtitle="दागी सत्यापन">
-                <DagiVerificationPanel
-                  criminal={criminal}
-                  showVerifyButton={ioMode || canManage}
-                  onVerified={handleVerified}
-                />
-              </Card>
-            ) : null}
           </section>
         </section>
       )}
@@ -814,14 +815,6 @@ export function CriminalDetailView({
           variant="fab"
           criminalId={criminal.id}
           onVerified={handleVerified}
-        />
-      ) : null}
-      {(ioMode || canManage) && markedDagi ? (
-        <VerifyDagiButton
-          variant="fab"
-          criminalId={criminal.id}
-          onVerified={handleVerified}
-          withRemark={ioMode}
         />
       ) : null}
     </section>

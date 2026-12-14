@@ -7,7 +7,6 @@ import { enrichCriminalsFromDocs } from "@/lib/police-station-ref";
 import { enrichCriminalRecord } from "@/lib/enrich-criminal-records";
 import { assertCriminalMutateAccess } from "@/lib/admin-scope";
 import { parseVerifiedAtFromClient } from "@/lib/verification";
-import { isDagi } from "@/lib/record-type";
 
 export async function POST(
   request: NextRequest,
@@ -22,13 +21,6 @@ export async function POST(
 
     const existing = await CriminalModel.findById(id);
     await assertCriminalMutateAccess(session, existing);
-
-    if (!isDagi(existing?.recordType)) {
-      return jsonOk(
-        { error: "This record is not marked as Dagi — enable Dagi first" },
-        400
-      );
-    }
 
     const body = (await request.json().catch(() => ({}))) as {
       verifiedAt?: string;
@@ -48,7 +40,7 @@ export async function POST(
     const result = await col.findOneAndUpdate(
       { _id: new ObjectId(id) },
       {
-        $push: { dagiVerificationHistory: record },
+        $push: { verificationHistory: record },
         $set: { updatedAt: new Date() },
       },
       { returnDocument: "after" }

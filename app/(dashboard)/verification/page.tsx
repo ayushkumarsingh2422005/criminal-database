@@ -19,7 +19,6 @@ import { formatDateTimeDisplay } from "@/lib/date-utils";
 import { VERIFICATION_STATUS_LABELS } from "@/lib/verification-shared";
 import type { VerificationStatus } from "@/lib/verification-shared";
 import type {
-  DagiPeriodSummary,
   VerificationDashboard,
   VerificationDashboardRow,
   VerificationStatusCounts,
@@ -121,7 +120,7 @@ export default function VerificationDashboardPage() {
     <section className="w-full space-y-6">
       <PageHeader
         title="Verification Dashboard"
-        subtitle={`${scopeLabel} — criminal verification, and Dagi verification by every period (मासिक, त्रैमासिक, छमाही, वार्षिक). Due soon means the next check is within 7 days.`}
+        subtitle={`${scopeLabel} — one verification for every person, including Dagi. Due soon means the next check is within 7 days.`}
       />
 
       {error ? (
@@ -129,7 +128,7 @@ export default function VerificationDashboardPage() {
       ) : null}
 
       <Card
-        title="Criminal verification"
+        title="Verification"
         subtitle={
           data
             ? `${data.criminalPeriodLabel} · ${data.criminal.total} people`
@@ -144,35 +143,8 @@ export default function VerificationDashboardPage() {
         />
       </Card>
 
-      <section className="space-y-3">
-        <header>
-          <h2 className="text-lg font-semibold text-slate-900">
-            Dagi verification by period
-          </h2>
-          <p className="text-sm text-[var(--color-muted)]">
-            Each Dagi is counted in the interval set on their record.
-          </p>
-        </header>
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {(data?.dagiPeriods ?? PLACEHOLDER_PERIODS).map((period) => (
-            <PeriodCard
-              key={period.key}
-              period={period}
-              activeStatus={
-                selection?.track === "dagi" && selection.periodDays === period.days
-                  ? selection.status
-                  : null
-              }
-              onSelect={(status) =>
-                choose({ track: "dagi", status, periodDays: period.days })
-              }
-            />
-          ))}
-        </section>
-      </section>
-
       <Card
-        title={selection ? selectionTitle(selection, data) : "Records"}
+        title={selection ? selectionTitle(selection) : "Records"}
         subtitle={
           selection
             ? `${data?.total ?? 0} matching records`
@@ -196,7 +168,7 @@ export default function VerificationDashboardPage() {
       >
         {!selection ? (
           <p className="text-sm text-[var(--color-muted)]">
-            Overdue, due soon, up to date, and never verified are listed separately for the criminal period and for each Dagi period.
+            Overdue, due soon, up to date, and never verified use the same period for criminals and Dagis.
           </p>
         ) : loading ? (
           <p className="text-sm text-[var(--color-muted)]">Loading records…</p>
@@ -213,20 +185,8 @@ export default function VerificationDashboardPage() {
   );
 }
 
-const PLACEHOLDER_PERIODS: DagiPeriodSummary[] = [
-  { key: "monthly", days: 30, en: "Monthly", hi: "मासिक", counts: { total: 0, overdue: 0, due_soon: 0, current: 0, never: 0 } },
-  { key: "quarterly", days: 90, en: "Quarterly", hi: "त्रैमासिक", counts: { total: 0, overdue: 0, due_soon: 0, current: 0, never: 0 } },
-  { key: "half_yearly", days: 180, en: "Half-yearly (6 months)", hi: "छमाही", counts: { total: 0, overdue: 0, due_soon: 0, current: 0, never: 0 } },
-  { key: "yearly", days: 365, en: "Yearly", hi: "वार्षिक", counts: { total: 0, overdue: 0, due_soon: 0, current: 0, never: 0 } },
-];
-
-function selectionTitle(selection: Selection, data: VerificationDashboard | null) {
-  const status = VERIFICATION_STATUS_LABELS[selection.status].en;
-  if (selection.track === "criminal") {
-    return `Criminal · ${status}`;
-  }
-  const period = data?.dagiPeriods.find((p) => p.days === selection.periodDays);
-  return `Dagi · ${period ? `${period.en} / ${period.hi}` : "Period"} · ${status}`;
+function selectionTitle(selection: Selection) {
+  return VERIFICATION_STATUS_LABELS[selection.status].en;
 }
 
 function StatusGrid({
@@ -278,40 +238,6 @@ function StatusButton({
       <p className="mt-1 text-sm font-medium text-slate-900">{labels.en}</p>
       <p className="text-xs text-slate-600">{labels.hi}</p>
     </button>
-  );
-}
-
-function PeriodCard({
-  period,
-  activeStatus,
-  onSelect,
-}: {
-  period: DagiPeriodSummary;
-  activeStatus: VerificationStatus | null;
-  onSelect: (status: VerificationStatus) => void;
-}) {
-  return (
-    <article className="rounded-xl border border-[var(--color-border)] bg-white p-4 shadow-sm">
-      <header className="mb-3">
-        <h3 className="font-semibold text-slate-900">
-          {period.en} / {period.hi}
-        </h3>
-        <p className="text-xs text-[var(--color-muted)]">
-          {period.days} days · {period.counts.total} Dagi
-        </p>
-      </header>
-      <section className="grid grid-cols-2 gap-2">
-        {STATUS_ORDER.map((status) => (
-          <StatusButton
-            key={status}
-            status={status}
-            count={period.counts[status]}
-            active={activeStatus === status}
-            onClick={() => onSelect(status)}
-          />
-        ))}
-      </section>
-    </article>
   );
 }
 

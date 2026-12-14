@@ -119,6 +119,8 @@ export interface Criminal {
   presentAddress?: CriminalAddress;
   livelihoodMeans?: string;
   livelihoodVerification?: string;
+  /** General remark on the record (visible to anyone who can open it). */
+  remark?: string;
   photos: CriminalPhotos;
   criminalHistory: CriminalHistoryEntry[];
   vehicles: CriminalVehicle[];

@@ -1,41 +1,12 @@
 import type { CriminalRecord } from "@/lib/criminal-mapper";
 import { enrichAssignedIoNames } from "@/lib/enrich-io-names";
 import { enrichVerificationFields } from "@/lib/verification";
-import { isDagi } from "@/lib/record-type";
-import {
-  getNextVerificationDue,
-  getVerificationStatus,
-  sortVerificationHistory,
-} from "@/lib/verification-shared";
-import { DEFAULT_DAGI_VERIFICATION_FREQUENCY_DAYS } from "@/lib/record-type";
-
-function enrichDagiVerification(record: CriminalRecord): CriminalRecord {
-  if (!isDagi(record.recordType)) {
-    return {
-      ...record,
-      dagiVerificationHistory: [],
-      dagiVerificationStatus: undefined,
-      dagiVerificationFrequencyDays: undefined,
-      dagiLastVerifiedAt: undefined,
-      dagiNextVerificationDue: undefined,
-    };
-  }
-
-  const sorted = sortVerificationHistory(record.dagiVerificationHistory ?? []);
-  const frequencyDays =
-    record.dagiVerificationFrequencyDays &&
-    record.dagiVerificationFrequencyDays > 0
-      ? record.dagiVerificationFrequencyDays
-      : DEFAULT_DAGI_VERIFICATION_FREQUENCY_DAYS;
-  const last = sorted[0];
-
+function keepDagiIntervalAsData(record: CriminalRecord): CriminalRecord {
   return {
     ...record,
-    dagiVerificationHistory: sorted,
-    dagiVerificationFrequencyDays: frequencyDays,
-    dagiVerificationStatus: getVerificationStatus(sorted, frequencyDays),
-    dagiLastVerifiedAt: last?.verifiedAt,
-    dagiNextVerificationDue: getNextVerificationDue(sorted, frequencyDays),
+    dagiVerificationStatus: undefined,
+    dagiLastVerifiedAt: undefined,
+    dagiNextVerificationDue: undefined,
   };
 }
 
@@ -45,7 +16,7 @@ export async function enrichCriminalRecords(
   const withVerification = await Promise.all(
     records.map(async (record) => {
       const meta = await enrichVerificationFields(record.verificationHistory);
-      return enrichDagiVerification({ ...record, ...meta });
+      return keepDagiIntervalAsData({ ...record, ...meta });
     })
   );
   return enrichAssignedIoNames(withVerification);

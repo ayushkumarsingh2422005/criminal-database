@@ -161,22 +161,6 @@ export function CriminalTable({
             </DataTableCell>
             <DataTableCell>
               <VerificationStatusCell criminal={c} />
-              {isDagi(c.recordType) && c.dagiVerificationStatus ? (
-                <section className="mt-2 border-t border-amber-100 pt-2">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                    Dagi
-                  </p>
-                  <VerificationStatusCell
-                    criminal={{
-                      verificationHistory: c.dagiVerificationHistory ?? [],
-                      verificationStatus: c.dagiVerificationStatus,
-                      verificationFrequencyDays: c.dagiVerificationFrequencyDays,
-                      lastVerifiedAt: c.dagiLastVerifiedAt,
-                      nextVerificationDue: c.dagiNextVerificationDue,
-                    }}
-                  />
-                </section>
-              ) : null}
             </DataTableCell>
             <DataTableCell>
               <ActionIcons>

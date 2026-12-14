@@ -145,6 +145,7 @@ export function CriminalForm({
         },
         livelihoodMeans: fd.get("livelihoodMeans"),
         livelihoodVerification: fd.get("livelihoodVerification"),
+        remark: fd.get("remark"),
         photos,
         assignedIoId: assignedIoId || undefined,
         criminalStatus,
@@ -272,13 +273,18 @@ export function CriminalForm({
               required
               placeholder="e.g., DGI-001"
             />
-            <Select
-              label="Dagi verification interval / दागी सत्यापन अंतराल"
-              name="dagiVerificationFrequencyDays"
-              value={dagiVerificationFrequencyDays}
-              onChange={(e) => setDagiVerificationFrequencyDays(e.target.value)}
-              options={dagiVerificationIntervalSelectOptions()}
-            />
+            <section className="flex flex-col gap-1">
+              <Select
+                label="Dagi verification interval / दागी सत्यापन अंतराल"
+                name="dagiVerificationFrequencyDays"
+                value={dagiVerificationFrequencyDays}
+                onChange={(e) => setDagiVerificationFrequencyDays(e.target.value)}
+                options={dagiVerificationIntervalSelectOptions()}
+              />
+              <p className="text-xs text-[var(--color-muted)]">
+                Saved on the record only. Verification uses the same period and the same Verify action as every criminal.
+              </p>
+            </section>
           </section>
         ) : null}
       </section>
@@ -452,6 +458,19 @@ export function CriminalForm({
             name="livelihoodVerification"
             rows={2}
             defaultValue={initial?.livelihoodVerification ?? ""}
+            className="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <FieldLabel
+            en={`${CRIMINAL_FIELDS.remark.en} (optional)`}
+            hi={CRIMINAL_FIELDS.remark.hi}
+          />
+          <textarea
+            name="remark"
+            rows={3}
+            defaultValue={initial?.remark ?? ""}
+            placeholder="Anything others should know when they open this record"
             className="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm"
           />
         </label>

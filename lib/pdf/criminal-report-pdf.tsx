@@ -355,6 +355,9 @@ export function CriminalReportDocument({
             8. जीविकोपार्जन के साधन के सत्यापन की विवरणी:-{" "}
             {dash(criminal.livelihoodVerification)}
           </Text>
+          <Text style={styles.numbered}>
+            9. टिप्पणी:- {dash(criminal.remark)}
+          </Text>
         </View>
 
         <View style={styles.section}>

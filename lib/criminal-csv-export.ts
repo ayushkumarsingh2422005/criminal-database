@@ -217,6 +217,7 @@ function buildColumns(groups: CsvExportGroup[]): CsvColumn[] {
 
   add("livelihood", "livelihoodMeans", "Livelihood means");
   add("livelihood", "livelihoodVerification", "Livelihood verification");
+  add("livelihood", "remark", "Remark");
 
   add("physical", "height", "Height");
   add("physical", "complexion", "Complexion");
@@ -312,6 +313,8 @@ function cellValue(record: CriminalRecord, key: string): string {
       return record.livelihoodMeans ?? "";
     case "livelihoodVerification":
       return record.livelihoodVerification ?? "";
+    case "remark":
+      return record.remark ?? "";
     case "height":
       return phys.height ?? "";
     case "complexion":

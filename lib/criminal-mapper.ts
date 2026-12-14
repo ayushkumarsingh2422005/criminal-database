@@ -71,6 +71,7 @@ interface CriminalRecordBase {
   };
   livelihoodMeans?: string;
   livelihoodVerification?: string;
+  remark?: string;
   photos: CriminalPhotos;
   criminalHistory: CriminalHistoryRecord[];
   vehicles: CriminalVehicle[];
@@ -156,6 +157,7 @@ export function toCriminalRecord(c: Criminal): CriminalRecord {
     presentAddress: mapAddress(n.presentAddress),
     livelihoodMeans: n.livelihoodMeans,
     livelihoodVerification: n.livelihoodVerification,
+    remark: n.remark,
     photos: n.photos ?? {},
     criminalHistory: mapHistory(n.criminalHistory),
     vehicles: n.vehicles,
@@ -244,6 +246,7 @@ export async function parseCriminalBody(
     livelihoodVerification: body.livelihoodVerification
       ? String(body.livelihoodVerification).trim()
       : undefined,
+    remark: body.remark ? String(body.remark).trim() : undefined,
     photos: {
       frontFull: photos.frontFull || undefined,
       leftProfile: photos.leftProfile || undefined,
