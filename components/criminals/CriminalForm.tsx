@@ -21,10 +21,10 @@ import {
   criminalStatusSelectOptions,
   normalizeCriminalStatus,
 } from "@/lib/criminal-status";
+import { useVerificationSettings } from "@/lib/hooks/use-verification-settings";
+import { verificationIntervalLabel } from "@/lib/verification-intervals";
 import {
-  dagiVerificationIntervalSelectOptions,
   isDagi,
-  normalizeDagiVerificationFrequencyDays,
   normalizeRecordType,
   recordStorageKey,
   type RecordType,
@@ -61,14 +61,11 @@ export function CriminalForm({
   );
   const [pid, setPid] = useState(initial?.pid ?? "");
   const [dagiNumber, setDagiNumber] = useState(initial?.dagiNumber ?? "");
-  const [dagiVerificationFrequencyDays, setDagiVerificationFrequencyDays] =
-    useState(
-      String(
-        normalizeDagiVerificationFrequencyDays(
-          initial?.dagiVerificationFrequencyDays
-        )
-      )
-    );
+  // Empty = follow the default interval from Verification Settings.
+  const [verificationIntervalDays, setVerificationIntervalDays] = useState(
+    initial?.verificationIntervalDays ? String(initial.verificationIntervalDays) : ""
+  );
+  const { intervals: allowedIntervals, defaultDays } = useVerificationSettings();
   const [photos, setPhotos] = useState(initial?.photos ?? {});
   const [aadhaarVerified, setAadhaarVerified] = useState(initial?.aadhaarVerified ?? false);
   const stateOptions = stateSelectOptions();
@@ -101,6 +98,17 @@ export function CriminalForm({
   const { items: investigationOfficers, loading: ioLoading } =
     useInvestigationOfficers(ioPsId);
 
+  // Admin's list, plus this record's current value if the admin has since removed it.
+  const currentInterval = initial?.verificationIntervalDays;
+  const intervalDays =
+    currentInterval && !allowedIntervals.includes(currentInterval)
+      ? [...allowedIntervals, currentInterval].sort((a, b) => a - b)
+      : allowedIntervals;
+  const intervalOptions = [
+    { value: "", label: `Default — ${verificationIntervalLabel(defaultDays)}` },
+    ...intervalDays.map((d) => ({ value: String(d), label: verificationIntervalLabel(d) })),
+  ];
+
   const psOptions = [
     { value: "", label: "Select police station / पुलिस स्टेशन चुनें" },
     ...policeStations.map((s) => ({ value: s.id, label: s.name })),
@@ -122,8 +130,7 @@ export function CriminalForm({
         recordType,
         pid,
         dagiNumber: recordType === "dagi" ? dagiNumber : undefined,
-        dagiVerificationFrequencyDays:
-          recordType === "dagi" ? Number(dagiVerificationFrequencyDays) : undefined,
+        verificationIntervalDays: verificationIntervalDays ? Number(verificationIntervalDays) : null,
         name: fd.get("name"),
         nameAliases: fd.get("nameAliases"),
         dateOfBirth: fd.get("dateOfBirth"),
@@ -243,6 +250,13 @@ export function CriminalForm({
             onChange={(e) => setCriminalStatus(normalizeCriminalStatus(e.target.value))}
             options={criminalStatusSelectOptions().filter((o) => o.value !== "all")}
           />
+          <Select
+            label={`${CRIMINAL_FIELDS.verificationIntervalDays.en} / ${CRIMINAL_FIELDS.verificationIntervalDays.hi}`}
+            name="verificationIntervalDays"
+            value={verificationIntervalDays}
+            onChange={(e) => setVerificationIntervalDays(e.target.value)}
+            options={intervalOptions}
+          />
         </section>
       </section>
 
@@ -274,18 +288,6 @@ export function CriminalForm({
               required
               placeholder="e.g., DGI-001"
             />
-            <section className="flex flex-col gap-1">
-              <Select
-                label="Dagi verification interval / दागी सत्यापन अंतराल"
-                name="dagiVerificationFrequencyDays"
-                value={dagiVerificationFrequencyDays}
-                onChange={(e) => setDagiVerificationFrequencyDays(e.target.value)}
-                options={dagiVerificationIntervalSelectOptions()}
-              />
-              <p className="text-xs text-[var(--color-muted)]">
-                Saved on the record only. Verification uses the same period and the same Verify action as every criminal.
-              </p>
-            </section>
           </section>
         ) : null}
       </section>

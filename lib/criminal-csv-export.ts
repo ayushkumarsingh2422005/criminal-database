@@ -1,7 +1,7 @@
 import type { CriminalRecord } from "@/lib/criminal-mapper";
 import type { AdminRole } from "@/models/Admin";
 import { criminalStatusLabel } from "@/lib/criminal-status";
-import { recordTypeLabel, dagiVerificationIntervalLabel } from "@/lib/record-type";
+import { recordTypeLabel } from "@/lib/record-type";
 import { VERIFICATION_STATUS_LABELS } from "@/lib/verification-shared";
 import { confessionDocumentFileName } from "@/lib/confession-document";
 
@@ -195,7 +195,6 @@ function buildColumns(groups: CsvExportGroup[]): CsvColumn[] {
   add("basic", "recordType", "Record type");
   add("basic", "pid", "PID");
   add("basic", "dagiNumber", "Dagi number");
-  add("basic", "dagiVerificationFrequencyDays", "Dagi verification interval");
   add("basic", "name", "Name");
   add("basic", "nameAliases", "Name aliases");
   add("basic", "dateOfBirth", "Date of birth");
@@ -228,7 +227,7 @@ function buildColumns(groups: CsvExportGroup[]): CsvColumn[] {
   add("verification", "verificationStatus", "Verification status");
   add("verification", "lastVerifiedAt", "Last verified");
   add("verification", "nextVerificationDue", "Next verification due");
-  add("verification", "verificationFrequencyDays", "Verification frequency (days)");
+  add("verification", "verificationFrequencyDays", "Verification interval (days)");
   add("verification", "verificationHistory", "Verification history");
 
   add("assignment", "assignedIoName", "Assigned IO");
@@ -273,8 +272,6 @@ function cellValue(record: CriminalRecord, key: string): string {
       return record.pid ?? "";
     case "dagiNumber":
       return record.dagiNumber ?? "";
-    case "dagiVerificationFrequencyDays":
-      return dagiVerificationIntervalLabel(record.dagiVerificationFrequencyDays);
     case "name":
       return record.name ?? "";
     case "nameAliases":

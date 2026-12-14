@@ -39,6 +39,7 @@ type AggDoc = {
   dagiNumber?: string;
   recordType?: string;
   lastVerifiedAt?: unknown;
+  verificationIntervalDays?: number | null;
   policeStationId?: ObjectId;
 };
 
@@ -99,6 +100,7 @@ export async function getVerificationDashboard(
           dagiNumber: 1,
           recordType: 1,
           lastVerifiedAt: { $max: "$verificationHistory.verifiedAt" },
+          verificationIntervalDays: 1,
           policeStationId: {
             $ifNull: [
               "$permanentAddress.policeStationId",
@@ -121,12 +123,15 @@ export async function getVerificationDashboard(
     policeStationId?: string;
     criminalStatus: VerificationStatus;
     criminalLast?: string;
+    frequencyDays: number;
   };
 
   const classified: Classified[] = docs.map((doc) => {
     const recordType = isDagi(doc.recordType) ? "dagi" : "criminal";
     const criminalLast = asIso(doc.lastVerifiedAt);
-    const criminalStatus = statusFromLast(criminalLast, criminalFrequencyDays);
+    // A record's own interval wins; the default only fills in when it has none.
+    const frequencyDays = doc.verificationIntervalDays ?? criminalFrequencyDays;
+    const criminalStatus = statusFromLast(criminalLast, frequencyDays);
     addCount(criminal, criminalStatus);
 
     return {
@@ -140,6 +145,7 @@ export async function getVerificationDashboard(
         : {}),
       criminalStatus,
       criminalLast,
+      frequencyDays,
     };
   });
 
@@ -174,7 +180,7 @@ export async function getVerificationDashboard(
   const thanaNames = await PoliceStationModel.findNameMapByIds(thanaIds);
 
   const items: VerificationDashboardRow[] = pageRows.map((row) => {
-    const frequencyDays = criminalFrequencyDays;
+    const frequencyDays = row.frequencyDays;
     const lastVerifiedAt = row.criminalLast;
     const rowStatus = row.criminalStatus;
     return {
@@ -201,7 +207,7 @@ export async function getVerificationDashboard(
 
   return {
     criminalFrequencyDays,
-    criminalPeriodLabel: `Every ${criminalFrequencyDays} days`,
+    criminalPeriodLabel: `Default: every ${criminalFrequencyDays} days`,
     criminal,
     dagiPeriods: [],
     items,

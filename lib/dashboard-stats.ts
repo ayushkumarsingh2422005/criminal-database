@@ -349,7 +349,7 @@ async function verification(
   const months = intParam(params, "months", [3, 6, 12], 6);
   const defaultFrequencyDays = await getVerificationFrequencyDays();
   const override = parseDayCount(params.get("interval"));
-  const frequencyDays = override ?? defaultFrequencyDays;
+  // Without an override every record is judged against its own interval (or the default).
   const match = await personMatch(session, params);
 
   const monthList = lastMonths(months);
@@ -357,9 +357,14 @@ async function verification(
 
   const [people, monthlyRows] = await Promise.all([
     col
-      .aggregate<{ last?: string | Date }>([
+      .aggregate<{ last?: string | Date; interval?: number | null }>([
         { $match: match },
-        { $project: { last: { $max: "$verificationHistory.verifiedAt" } } },
+        {
+          $project: {
+            last: { $max: "$verificationHistory.verifiedAt" },
+            interval: "$verificationIntervalDays",
+          },
+        },
       ])
       .toArray(),
     col
@@ -389,14 +394,17 @@ async function verification(
   for (const person of people) {
     const last = person.last ? new Date(person.last).toISOString() : undefined;
     const key = last
-      ? getVerificationStatus([{ verifiedAt: last, officerName: "—" }], frequencyDays)
+      ? getVerificationStatus(
+          [{ verifiedAt: last, officerName: "—" }],
+          override ?? person.interval ?? defaultFrequencyDays
+        )
       : "never";
     status[key] += 1;
   }
 
   const byMonth = new Map(monthlyRows.map((r) => [r._id, r]));
   return {
-    frequencyDays,
+    frequencyDays: override,
     defaultFrequencyDays,
     total: people.length,
     status,

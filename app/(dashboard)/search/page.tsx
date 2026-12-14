@@ -29,7 +29,7 @@ import { criminalStatusSelectOptions } from "@/lib/criminal-status";
 import { recordTypeSelectOptions } from "@/lib/record-type";
 import { useCaseTypes, usePoliceStations } from "@/lib/hooks/use-lookups";
 import { CRIME_HEADS } from "@/lib/crime-heads";
-import { VERIFICATION_INTERVAL_OPTIONS } from "@/lib/verification-filter";
+import { useVerificationSettings } from "@/lib/hooks/use-verification-settings";
 import { useAppSession } from "@/components/session/SessionProvider";
 import type { CriminalRecord } from "@/lib/criminal-mapper";
 
@@ -52,6 +52,7 @@ const shortLabel = (label: string) => label.split(" / ")[0]!.replace(/\s*\(.*\)$
 
 export default function SearchPage() {
   const session = useAppSession();
+  const { intervals: intervalChoices } = useVerificationSettings();
   const isIo = session.role === "io";
   const isAdminLevel = session.role === "admin" || session.role === "superadmin";
 
@@ -431,7 +432,7 @@ export default function SearchPage() {
 
           <Collapsible title="Verification" hint="सत्यापन" count={verificationCount} defaultOpen>
             <p className="mb-2 text-xs text-[var(--color-muted)]">
-              Status follows the Verification Settings interval unless you pick another one.
+              Status follows each record&apos;s own interval unless you pick one to check everyone against.
             </p>
             <section className="grid gap-3 sm:grid-cols-2">
               <Select
@@ -451,8 +452,8 @@ export default function SearchPage() {
                 value={filters.verificationInterval}
                 onChange={set("verificationInterval")}
                 options={[
-                  { value: "", label: "Default (Settings)" },
-                  ...VERIFICATION_INTERVAL_OPTIONS.map((days) => ({
+                  { value: "", label: "Each record's own" },
+                  ...intervalChoices.map((days) => ({
                     value: String(days),
                     label: `Every ${days} days`,
                   })),

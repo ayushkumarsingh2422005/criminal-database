@@ -18,7 +18,7 @@ import {
   YAxis,
 } from "recharts";
 import { CRIME_HEADS } from "@/lib/crime-heads";
-import { VERIFICATION_INTERVAL_OPTIONS } from "@/lib/verification-filter";
+import { useVerificationSettings } from "@/lib/hooks/use-verification-settings";
 import type { LookupItem } from "@/lib/hooks/use-lookups";
 import {
   BlockCard,
@@ -211,6 +211,7 @@ export function VerificationBlock({ stations }: { stations: Stations }) {
   const [recordType, setRecordType] = useState("all");
   const [months, setMonths] = useState("6");
   const [intervalDays, setIntervalDays] = useState("all");
+  const { intervals: intervalChoices } = useVerificationSettings();
   const { data, loading, error } = useDashboardBlock("verification", {
     thana,
     recordType,
@@ -249,9 +250,9 @@ export function VerificationBlock({ stations }: { stations: Stations }) {
       title="Verification health"
       subtitle={
         data
-          ? data.frequencyDays === data.defaultFrequencyDays
-            ? `Everyone is checked every ${data.frequencyDays} days (Verification Settings). Click a slice to see who.`
-            : `Previewing a ${data.frequencyDays}-day interval (settings use ${data.defaultFrequencyDays} days). Click a slice to see who.`
+          ? data.frequencyDays == null
+            ? `Each record is judged by its own interval (default ${data.defaultFrequencyDays} days). Click a slice to see who.`
+            : `Previewing a ${data.frequencyDays}-day interval for everyone. Click a slice to see who.`
           : "Loading…"
       }
       loading={loading}
@@ -269,8 +270,8 @@ export function VerificationBlock({ stations }: { stations: Stations }) {
             value={intervalDays}
             onChange={setIntervalDays}
             options={[
-              { value: "all", label: "Settings default" },
-              ...VERIFICATION_INTERVAL_OPTIONS.map((days) => ({
+              { value: "all", label: "Each record's own" },
+              ...intervalChoices.map((days) => ({
                 value: String(days),
                 label: `Every ${days} days`,
               })),

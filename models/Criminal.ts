@@ -119,7 +119,9 @@ export interface Criminal {
   recordType?: "criminal" | "dagi";
   /** Required when marked as Dagi (subset of Criminal). */
   dagiNumber?: string;
-  /** Per-record Dagi verification interval in days (only when marked Dagi). */
+  /** Days between verifications, picked from the admin's list. Empty = use the default. */
+  verificationIntervalDays?: number | null;
+  /** @deprecated Replaced by verificationIntervalDays; no longer read or written. */
   dagiVerificationFrequencyDays?: number;
   /** Separate physical verification history for Dagi monitoring. */
   dagiVerificationHistory?: VerificationRecord[];

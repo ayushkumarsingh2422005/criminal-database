@@ -39,9 +39,9 @@ export type GeographyData = {
 };
 
 export type VerificationData = {
-  /** Interval the statuses were judged against (default or the block's override). */
-  frequencyDays: number;
-  /** Interval from Verification Settings. */
+  /** Interval forced by the block's override, or null when each record uses its own. */
+  frequencyDays: number | null;
+  /** Default interval from Verification Settings (for records with none of their own). */
   defaultFrequencyDays: number;
   total: number;
   status: { overdue: number; due_soon: number; current: number; never: number };

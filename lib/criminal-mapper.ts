@@ -22,10 +22,8 @@ import {
 import type { CriminalVerificationMeta } from "@/lib/criminal-verification-types";
 import { resolveConfessionDocumentPath } from "@/lib/confession-document";
 import { normalizeCriminalStatus } from "@/lib/criminal-status";
-import {
-  normalizeDagiVerificationFrequencyDays,
-  normalizeRecordType,
-} from "@/lib/record-type";
+import { normalizeRecordType } from "@/lib/record-type";
+import { parseIntervalDays } from "@/lib/verification-intervals";
 import { sortVerificationHistory } from "@/lib/verification-shared";
 
 export type CriminalHistoryRecord = {
@@ -45,7 +43,8 @@ interface CriminalRecordBase {
   pid: string;
   dagiNumber?: string;
   recordType: "criminal" | "dagi";
-  dagiVerificationFrequencyDays?: number;
+  /** The record's own interval (days); absent means it follows the default. */
+  verificationIntervalDays?: number;
   dagiVerificationHistory?: VerificationRecord[];
   name: string;
   nameAliases?: string;
@@ -141,7 +140,7 @@ export function toCriminalRecord(c: Criminal): CriminalRecord {
     pid: n.pid ?? "",
     dagiNumber: n.dagiNumber,
     recordType: normalizeRecordType(n.recordType),
-    dagiVerificationFrequencyDays: n.dagiVerificationFrequencyDays,
+    verificationIntervalDays: n.verificationIntervalDays ?? undefined,
     dagiVerificationHistory: sortVerificationHistory(
       n.dagiVerificationHistory ?? []
     ),
@@ -212,11 +211,7 @@ export async function parseCriminalBody(
     recordType: normalizeRecordType(
       body.recordType ? String(body.recordType) : undefined
     ),
-    dagiVerificationFrequencyDays:
-      body.dagiVerificationFrequencyDays != null &&
-      body.dagiVerificationFrequencyDays !== ""
-        ? normalizeDagiVerificationFrequencyDays(body.dagiVerificationFrequencyDays)
-        : undefined,
+    verificationIntervalDays: parseIntervalDays(body.verificationIntervalDays),
     dagiVerificationHistory: Array.isArray(body.dagiVerificationHistory)
       ? sortVerificationHistory(
           body.dagiVerificationHistory as VerificationRecord[]

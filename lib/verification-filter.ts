@@ -12,9 +12,6 @@ export const VERIFICATION_STATUS_VALUES: readonly VerificationStatus[] = [
   "never",
 ];
 
-/** Allowed "interval" overrides offered in the UI (days). */
-export const VERIFICATION_INTERVAL_OPTIONS = [7, 15, 30, 45, 60, 90, 180] as const;
-
 export function isVerificationStatusValue(value: string | null | undefined): value is VerificationStatus {
   return VERIFICATION_STATUS_VALUES.includes(value as VerificationStatus);
 }
@@ -40,8 +37,20 @@ export const LAST_VERIFIED_EXPR: Document = {
   },
 };
 
-function daysAgo(days: number, now: Date) {
-  return new Date(now.getTime() - days * DAY_MS);
+/** days may be a number or an aggregation expression (per-record interval). */
+function daysAgo(days: number | Document, now: Date): Document {
+  return { $subtract: [now, { $multiply: [days, DAY_MS] }] };
+}
+
+/**
+ * Interval used for each record: an explicit override (dashboard/search preview),
+ * otherwise the record's own interval, otherwise the default.
+ */
+export function effectiveIntervalExpr(
+  defaultDays: number,
+  override?: number | null
+): number | Document {
+  return override ?? { $ifNull: ["$verificationIntervalDays", defaultDays] };
 }
 
 /**
@@ -53,11 +62,11 @@ function daysAgo(days: number, now: Date) {
  */
 export function verificationStatusExpr(
   status: VerificationStatus,
-  frequencyDays: number,
+  frequencyDays: number | Document,
   now = new Date()
 ): Document {
   const overdueBefore = daysAgo(frequencyDays, now);
-  const dueSoonBefore = daysAgo(frequencyDays - DUE_SOON_DAYS_BEFORE, now);
+  const dueSoonBefore = daysAgo({ $subtract: [frequencyDays, DUE_SOON_DAYS_BEFORE] }, now);
   switch (status) {
     case "never":
       return { $eq: [LAST_VERIFIED_EXPR, null] };

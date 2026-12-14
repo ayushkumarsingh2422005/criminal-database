@@ -22,12 +22,12 @@ import { canManageCriminalRecord } from "@/lib/criminal-access-shared";
 import { useAppSession } from "@/components/session/SessionProvider";
 import { criminalStatusLabel } from "@/lib/criminal-status";
 import {
-  dagiVerificationIntervalLabel,
   isDagi,
   recordIdFieldLabel,
   recordPrimaryId,
   recordTypeLabel,
 } from "@/lib/record-type";
+import { verificationIntervalLabel } from "@/lib/verification-intervals";
 import { VerificationPanel } from "@/components/criminals/VerificationPanel";
 import { VerifyCriminalButton } from "@/components/criminals/VerifyCriminalButton";
 import { IoPhotoPanel } from "@/components/criminals/IoPhotoPanel";
@@ -481,13 +481,17 @@ export function CriminalDetailView({
                 value={criminal.dagiNumber}
               />
             ) : null}
-            {markedDagi ? (
-              <SummaryRow
-                labelEn={CRIMINAL_FIELDS.dagiVerificationFrequencyDays.en}
-                labelHi={CRIMINAL_FIELDS.dagiVerificationFrequencyDays.hi}
-                value={dagiVerificationIntervalLabel(criminal.dagiVerificationFrequencyDays)}
-              />
-            ) : null}
+            <SummaryRow
+              labelEn={CRIMINAL_FIELDS.verificationIntervalDays.en}
+              labelHi={CRIMINAL_FIELDS.verificationIntervalDays.hi}
+              value={
+                criminal.verificationFrequencyDays
+                  ? `${verificationIntervalLabel(criminal.verificationFrequencyDays)}${
+                      criminal.verificationIntervalDays ? "" : " · default"
+                    }`
+                  : "—"
+              }
+            />
             <SummaryRow
               labelEn={CRIMINAL_FIELDS.name.en}
               labelHi={CRIMINAL_FIELDS.name.hi}

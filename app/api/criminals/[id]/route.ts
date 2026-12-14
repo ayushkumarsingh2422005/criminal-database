@@ -12,6 +12,7 @@ import {
 import { assertCanWriteCriminal } from "@/lib/auth";
 import { applyVerificationWritePolicy } from "@/lib/verification-write";
 import { enrichCriminalRecord } from "@/lib/enrich-criminal-records";
+import { checkVerificationInterval } from "@/lib/verification";
 import { validateRecordTypeIds, applyValidatedRecordIds } from "@/lib/record-type-validation";
 
 export async function GET(
@@ -54,6 +55,14 @@ export async function PATCH(
     let parsed = await parseCriminalBody(body);
     parsed = await applySessionWriteScope(session, parsed);
     parsed = applyVerificationWritePolicy(session, existing, parsed, body);
+
+    const intervalError = await checkVerificationInterval(
+      parsed.verificationIntervalDays,
+      existing?.verificationIntervalDays
+    );
+    if (intervalError) {
+      return jsonOk({ error: intervalError }, 400);
+    }
 
     const validated = await validateRecordTypeIds(parsed, id);
     if (!validated.ok) {

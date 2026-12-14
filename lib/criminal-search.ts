@@ -13,6 +13,7 @@ import { crimeHeadById } from "@/lib/crime-heads";
 import { getVerificationFrequencyDays } from "@/lib/verification";
 import {
   isVerificationStatusValue,
+  effectiveIntervalExpr,
   notVerifiedForExpr,
   parseDayCount,
   verificationStatusExpr,
@@ -232,8 +233,12 @@ export async function buildCriminalFilter(
 
   const verificationStatus = get("verificationStatus");
   if (isVerificationStatusValue(verificationStatus)) {
-    const interval =
-      parseDayCount(get("verificationInterval")) ?? (await getVerificationFrequencyDays());
+    // Explicit override previews one interval for everyone; otherwise each record's own
+    // interval (falling back to the default) is used.
+    const interval = effectiveIntervalExpr(
+      await getVerificationFrequencyDays(),
+      parseDayCount(get("verificationInterval"))
+    );
     conditions.push({
       $expr: verificationStatusExpr(verificationStatus, interval),
     } as Filter<Criminal>);

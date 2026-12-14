@@ -27,13 +27,13 @@ export const CRIMINAL_FIELDS = {
     hi: "दागी चिह्न",
   },
   recordTypeNote: {
-    en: "Dagi is a subset of Criminal. All Dagis are Criminals; not all Criminals are Dagis. When checked, enter Dagi number and Dagi verification interval.",
-    hi: "दागी अपराधी का उपसमूह है। सभी दागी अपराधी हैं। चिह्नित करने पर दागी नंबर और दागी सत्यापन अंतराल भरें।",
+    en: "Dagi is a subset of Criminal. All Dagis are Criminals; not all Criminals are Dagis. When checked, enter the Dagi number.",
+    hi: "दागी अपराधी का उपसमूह है। सभी दागी अपराधी हैं। चिह्नित करने पर दागी नंबर भरें।",
   },
   dagiNumber: { en: "Dagi Number", hi: "दागी नंबर" },
-  dagiVerificationFrequencyDays: {
-    en: "Dagi verification interval",
-    hi: "दागी सत्यापन अंतराल",
+  verificationIntervalDays: {
+    en: "Verification interval",
+    hi: "सत्यापन अंतराल",
   },
   pid: { en: "PID Number", hi: "PID नंबर" },
   name: { en: "Name", hi: "नाम" },

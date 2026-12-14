@@ -1,11 +1,6 @@
 import type { Criminal } from "@/models/Criminal";
 import { CriminalModel } from "@/models/Criminal";
-import {
-  isValidDagiVerificationFrequencyDays,
-  normalizeDagiVerificationFrequencyDays,
-  normalizeRecordType,
-  type RecordType,
-} from "@/lib/record-type";
+import { normalizeRecordType, type RecordType } from "@/lib/record-type";
 
 export type RecordTypeValidation =
   | {
@@ -13,23 +8,15 @@ export type RecordTypeValidation =
       recordType: RecordType;
       pid: string;
       dagiNumber?: string;
-      dagiVerificationFrequencyDays?: number;
     }
   | { ok: false; error: string; status: number };
 
 /**
  * Every record is a Criminal → PID always required.
- * When marked Dagi → Dagi number + verification interval required.
+ * When marked Dagi → Dagi number required.
  */
 export async function validateRecordTypeIds(
-  parsed: Pick<
-    Criminal,
-    | "pid"
-    | "dagiNumber"
-    | "recordType"
-    | "name"
-    | "dagiVerificationFrequencyDays"
-  >,
+  parsed: Pick<Criminal, "pid" | "dagiNumber" | "recordType" | "name">,
   excludeId?: string
 ): Promise<RecordTypeValidation> {
   const recordType = normalizeRecordType(parsed.recordType);
@@ -74,31 +61,10 @@ export async function validateRecordTypeIds(
         status: 409,
       };
     }
-    const days = Number(parsed.dagiVerificationFrequencyDays);
-    if (!isValidDagiVerificationFrequencyDays(days)) {
-      return {
-        ok: false,
-        error:
-          "Dagi verification interval must be Monthly (मासिक), Quarterly (त्रैमासिक), Half-yearly (छमाही), or Yearly (वार्षिक)",
-        status: 400,
-      };
-    }
-    return {
-      ok: true,
-      recordType,
-      pid,
-      dagiNumber,
-      dagiVerificationFrequencyDays: normalizeDagiVerificationFrequencyDays(days),
-    };
+    return { ok: true, recordType, pid, dagiNumber };
   }
 
-  return {
-    ok: true,
-    recordType: "criminal",
-    pid,
-    dagiNumber: undefined,
-    dagiVerificationFrequencyDays: undefined,
-  };
+  return { ok: true, recordType: "criminal", pid, dagiNumber: undefined };
 }
 
 export function applyValidatedRecordIds<T extends Partial<Criminal>>(
@@ -110,7 +76,5 @@ export function applyValidatedRecordIds<T extends Partial<Criminal>>(
     recordType: validated.recordType,
     pid: validated.pid,
     dagiNumber: validated.dagiNumber ?? "",
-    dagiVerificationFrequencyDays:
-      validated.dagiVerificationFrequencyDays ?? undefined,
   };
 }
