@@ -10,6 +10,13 @@ import {
   mergeCriminalFilters,
 } from "@/lib/admin-scope";
 import { crimeHeadById } from "@/lib/crime-heads";
+import { getVerificationFrequencyDays } from "@/lib/verification";
+import {
+  isVerificationStatusValue,
+  notVerifiedForExpr,
+  parseDayCount,
+  verificationStatusExpr,
+} from "@/lib/verification-filter";
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -221,6 +228,20 @@ export async function buildCriminalFilter(
     conditions.push({
       $or: [{ "bailers.name": r }, { "bailers.fatherName": r }],
     });
+  }
+
+  const verificationStatus = get("verificationStatus");
+  if (isVerificationStatusValue(verificationStatus)) {
+    const interval =
+      parseDayCount(get("verificationInterval")) ?? (await getVerificationFrequencyDays());
+    conditions.push({
+      $expr: verificationStatusExpr(verificationStatus, interval),
+    } as Filter<Criminal>);
+  }
+
+  const notVerifiedDays = parseDayCount(get("notVerifiedDays"));
+  if (notVerifiedDays) {
+    conditions.push({ $expr: notVerifiedForExpr(notVerifiedDays) } as Filter<Criminal>);
   }
 
   let filter: Filter<Criminal> = {};

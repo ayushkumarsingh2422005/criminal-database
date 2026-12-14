@@ -18,6 +18,7 @@ export {
   getNextVerificationDue,
   getVerificationStatus,
   parseVerificationHistoryInput,
+  parseVerificationLocation,
   parseVerifiedAtFromClient,
   sortVerificationHistory,
   VERIFICATION_STATUS_LABELS,

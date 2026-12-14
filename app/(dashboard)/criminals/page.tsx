@@ -63,6 +63,16 @@ export default function CriminalManagementPage() {
       });
   }, [editId]);
 
+  // "+ Add criminal record" in the header's quick actions links here with ?add=1.
+  const addRequested = searchParams.get("add");
+  useEffect(() => {
+    if (!addRequested) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditing(null);
+    setFormOpen(true);
+    router.replace("/criminals");
+  }, [addRequested, router]);
+
   async function handleSave(data: Record<string, unknown>) {
     const url = editing ? `/api/criminals/${editing.id}` : "/api/criminals";
     const method = editing ? "PATCH" : "POST";

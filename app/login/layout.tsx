@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/ui/feedback";
 
 export default function LoginLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <Suspense fallback={<p className="p-8 text-center">Loading...</p>}>{children}</Suspense>;
+  return <Suspense fallback={<LoadingState className="p-8" />}>{children}</Suspense>;
 }

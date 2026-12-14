@@ -7,6 +7,7 @@ import { PhotoUpload } from "@/components/criminals/PhotoUpload";
 import type { CriminalRecord } from "@/lib/criminal-mapper";
 import type { CriminalPhotos } from "@/models/Criminal";
 import { recordStorageKey } from "@/lib/record-type";
+import { Alert } from "@/components/ui/feedback";
 
 export function IoPhotoPanel({
   criminal,
@@ -49,7 +50,7 @@ export function IoPhotoPanel({
   return (
     <Card title={CRIMINAL_FIELDS.photos.en} subtitle={CRIMINAL_FIELDS.photos.hi}>
       {error ? (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <Alert tone="error" className="mb-4">{error}</Alert>
       ) : null}
       {saving ? (
         <p className="mb-4 text-sm text-[var(--color-muted)]">Saving photos...</p>

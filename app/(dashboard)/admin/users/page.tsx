@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { usePoliceStations } from "@/lib/hooks/use-lookups";
+import { LoadingState } from "@/components/ui/feedback";
 import {
   DataTable,
   DataTableBody,
@@ -114,9 +115,7 @@ export default function AdminUsersPage() {
 
   if (loading) {
     return (
-      <p className="w-full py-12 text-center text-sm text-[var(--color-muted)]">
-        Loading...
-      </p>
+      <LoadingState className="w-full py-12" />
     );
   }
 

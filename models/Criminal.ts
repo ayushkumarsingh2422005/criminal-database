@@ -77,12 +77,28 @@ export interface BailerInfo {
   firDetails?: string;
 }
 
+/** Where the officer was when they verified (read from the device at that moment). */
+export interface VerificationLocation {
+  latitude: number;
+  longitude: number;
+  /** Horizontal accuracy in meters, as reported by the device. */
+  accuracyMeters?: number;
+  /** ISO 8601 time the device produced this fix. */
+  capturedAt?: string;
+  /** True when the device reported a mock / spoofed location (Android only). */
+  mocked?: boolean;
+}
+
 export interface VerificationRecord {
   /** ISO 8601 date-time when verification was recorded */
   verifiedAt: string;
   officerName: string;
   officerId?: string;
   remark?: string;
+  /** GPS fix taken while verifying. Required for new verifications. */
+  location?: VerificationLocation;
+  /** Public path of the optional photo taken during this verification. */
+  photo?: string;
 }
 
 /** @deprecated Use verificationHistory */

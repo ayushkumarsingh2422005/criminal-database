@@ -1,19 +1,62 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #1e5a9e;
-  --color-primary-dark: #164a82;
-  --color-primary-light: #e8f1fa;
-  --color-surface: #f4f6f9;
+  /* Brand: police navy + amber accent */
+  --color-navy: #08182b;
+  --color-navy-soft: #0d2342;
+  --color-primary: #0f2e5a;
+  --color-primary-dark: #0a2145;
+  --color-primary-light: #e6edf7;
+  --color-accent: #f59e0b;
+  --color-info: #0284c7;
+
+  --color-surface: #f1f5f9;
   --color-card: #ffffff;
-  --color-border: #e2e8f0;
-  --color-muted: #64748b;
+  --color-border: #dbe3ee;
+  --color-muted: #5b6b80;
+
   --color-success: #16a34a;
   --color-warning: #ea580c;
   --color-danger: #dc2626;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-body {
-  background-color: var(--color-surface);
-  color: #1e293b;
+@layer base {
+  body {
+    background-color: var(--color-surface);
+    color: #1e293b;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+
+  /* One consistent keyboard focus ring across links, buttons and fields. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #bfdbfe;
+  }
 }
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawer-in 180ms ease-out;
+}
+

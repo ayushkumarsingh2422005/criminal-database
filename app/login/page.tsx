@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/feedback";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,8 +42,8 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-full flex-1 items-center justify-center p-4">
-      <section className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-white p-8 shadow-lg">
+    <main className="flex min-h-full flex-1 items-center justify-center bg-gradient-to-b from-[var(--color-navy)] via-[var(--color-navy-soft)] to-[var(--color-primary)] p-4">
+      <section className="w-full max-w-md overflow-hidden rounded-2xl border-t-4 border-t-[var(--color-accent)] bg-white p-8 shadow-2xl">
         <header className="mb-8 text-center">
           <Image
             src="/Jharkhand_Police_Logo_(India).svg.webp"
@@ -52,7 +53,10 @@ export default function LoginPage() {
             unoptimized
             className="mx-auto mb-4 h-16 w-auto object-contain drop-shadow"
           />
-          <h1 className="text-2xl font-bold text-slate-900">Criminal Database</h1>
+          <h1 className="font-serif text-2xl font-extrabold text-[var(--color-navy)]">C.P. &amp; D.W.</h1>
+          <p className="mt-0.5 text-xs font-bold uppercase tracking-wider text-[var(--color-muted)]">
+            Criminal Database · <span className="text-amber-600">Ramgarh Police</span>
+          </p>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
             Admin-only access. Sign in to continue.
           </p>
@@ -60,7 +64,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+            <Alert tone="error">{error}</Alert>
           )}
           <Input
             label="Email"

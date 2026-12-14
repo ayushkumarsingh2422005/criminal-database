@@ -18,10 +18,10 @@ export function Card({
       className={`w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] shadow-sm ${className}`}
     >
       {(title || action) && (
-        <header className="flex items-start justify-between border-b border-[var(--color-border)] px-6 py-4">
-          <section>
+        <header className="flex items-start justify-between gap-3 rounded-t-xl border-b border-[var(--color-border)] border-l-4 border-l-[var(--color-primary)] bg-slate-50/60 px-4 py-2.5 sm:px-5">
+          <section className="min-w-0">
             {title && (
-              <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">{title}</h2>
             )}
             {subtitle && (
               <p className="mt-0.5 text-sm text-[var(--color-muted)]">{subtitle}</p>
@@ -30,7 +30,7 @@ export function Card({
           {action}
         </header>
       )}
-      <section className="w-full p-6">{children}</section>
+      <section className="w-full p-4 sm:p-5">{children}</section>
     </section>
   );
 }

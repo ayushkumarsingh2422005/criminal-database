@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadingState } from "@/components/ui/feedback";
 
 export default function VerificationSettingsPage() {
   const [days, setDays] = useState("30");
@@ -54,7 +55,7 @@ export default function VerificationSettingsPage() {
       />
       <Card title="Verification frequency" subtitle="सत्यापन अंतराल">
         {loading ? (
-          <p className="text-sm text-[var(--color-muted)]">Loading...</p>
+          <LoadingState />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input

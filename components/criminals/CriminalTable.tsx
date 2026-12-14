@@ -17,6 +17,7 @@ import type { CriminalRecord } from "@/lib/criminal-mapper";
 import { VerificationStatusCell } from "@/components/criminals/VerificationStatusCell";
 import { CriminalStatusBadge } from "@/components/criminals/CriminalStatusBadge";
 import { DownloadPdfButton } from "./DownloadPdfButton";
+import { EmptyState, LoadingState } from "@/components/ui/feedback";
 import {
   isDagi,
   recordPrimaryId,
@@ -32,6 +33,7 @@ export function CriminalTable({
   showActions = false,
   linkToDetail = true,
   canManageRecord,
+  flush = false,
 }: {
   items: CriminalRecord[];
   loading?: boolean;
@@ -41,25 +43,23 @@ export function CriminalTable({
   showActions?: boolean;
   linkToDetail?: boolean;
   canManageRecord?: (c: CriminalRecord) => boolean;
+  /** Edge-to-edge table (no outer border/rounding) for use inside a padding-free card. */
+  flush?: boolean;
 }) {
   if (loading) {
     return (
-      <p className="py-12 text-center text-sm text-[var(--color-muted)]">
-        Loading records...
-      </p>
+      <LoadingState label="Loading records…" className="py-12" />
     );
   }
 
   if (items.length === 0) {
     return (
-      <p className="py-12 text-center text-sm text-[var(--color-muted)]">
-        No records found.
-      </p>
+      <EmptyState title="No records found" hint="Adjust the filters, or add a new record." className="py-12" />
     );
   }
 
   return (
-    <DataTable>
+    <DataTable flush={flush}>
       <DataTableHead>
         <DataTableHeaderCell>Type</DataTableHeaderCell>
         <DataTableHeaderCell>{fieldLabel("pid")}</DataTableHeaderCell>

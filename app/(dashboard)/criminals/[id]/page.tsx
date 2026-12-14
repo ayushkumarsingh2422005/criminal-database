@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
+import { Alert, LoadingState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/Button";
 import { CriminalDetailView } from "@/components/criminals/CriminalDetailView";
 import { useAppSession } from "@/components/session/SessionProvider";
 import type { CriminalRecord } from "@/lib/criminal-mapper";
@@ -37,19 +38,17 @@ export default function CriminalDetailPage() {
 
   if (loading) {
     return (
-      <p className="py-12 text-center text-sm text-[var(--color-muted)]">
-        Loading criminal record...
-      </p>
+      <LoadingState label="Loading record…" className="py-12" />
     );
   }
 
   if (error || !criminal) {
     return (
       <section className="space-y-4">
-        <p className="text-red-600">{error || "Record not found"}</p>
-        <Link href="/search" className="text-sm text-[var(--color-primary)] hover:underline">
+        <Alert tone="error">{error || "Record not found"}</Alert>
+        <Button href="/search" variant="outline" size="sm">
           ← Back to Search
-        </Link>
+        </Button>
       </section>
     );
   }

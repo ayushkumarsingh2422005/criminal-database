@@ -6,9 +6,9 @@ import { toCriminalRecord } from "@/lib/criminal-mapper";
 import { enrichCriminalsFromDocs } from "@/lib/police-station-ref";
 import { enrichCriminalRecord } from "@/lib/enrich-criminal-records";
 import { assertCriminalMutateAccess } from "@/lib/admin-scope";
-import { parseVerifiedAtFromClient } from "@/lib/verification";
 
-export async function POST(
+/** Update only the record remark (same access as verify: address thana, IO, superadmin). */
+export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -22,27 +22,15 @@ export async function POST(
     const existing = await CriminalModel.findById(id);
     await assertCriminalMutateAccess(session, existing);
 
-    const body = (await request.json().catch(() => ({}))) as {
-      verifiedAt?: string;
-      remark?: string;
-    };
-
-    const remark = body.remark ? String(body.remark).trim() : undefined;
-
-    const record = {
-      verifiedAt: parseVerifiedAtFromClient(body.verifiedAt),
-      officerName: session.name,
-      officerId: session.sub,
-      ...(remark ? { remark } : {}),
-    };
+    const body = (await request.json().catch(() => ({}))) as { remark?: string };
+    const remark = body.remark ? String(body.remark).trim() : "";
 
     const col = await getCriminalCollection();
     const result = await col.findOneAndUpdate(
       { _id: new ObjectId(id) },
-      {
-        $push: { verificationHistory: record },
-        $set: { updatedAt: new Date() },
-      },
+      remark
+        ? { $set: { remark, updatedAt: new Date() } }
+        : { $unset: { remark: "" }, $set: { updatedAt: new Date() } },
       { returnDocument: "after" }
     );
 
@@ -51,8 +39,7 @@ export async function POST(
     }
 
     const [base] = await enrichCriminalsFromDocs([result], toCriminalRecord);
-    const enriched = await enrichCriminalRecord(base);
-    return jsonOk(enriched);
+    return jsonOk(await enrichCriminalRecord(base));
   } catch (error) {
     return jsonError(error);
   }

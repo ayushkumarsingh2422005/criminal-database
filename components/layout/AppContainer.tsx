@@ -9,7 +9,7 @@ export function AppContainer({
   className?: string;
 }) {
   return (
-    <section className={`mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${className}`}>
+    <section className={`mx-auto w-full max-w-[1920px] px-3 sm:px-4 lg:px-5 ${className}`}>
       {children}
     </section>
   );

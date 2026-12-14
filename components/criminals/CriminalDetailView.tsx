@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { IconArrowLeft, IconPencil } from "@/components/ui/icons";
 import { Badge } from "@/components/ui/Badge";
+import { useBreadcrumbLabel } from "@/components/layout/BreadcrumbContext";
 import { CRIMINAL_FIELDS, PHOTO_KEYS, photoLabel } from "@/lib/criminal-fields";
 import { EXTENDED_FIELDS } from "@/lib/criminal-extended-fields";
 import { formatDateDisplay } from "@/lib/date-utils";
@@ -31,6 +32,7 @@ import { VerificationPanel } from "@/components/criminals/VerificationPanel";
 import { VerifyCriminalButton } from "@/components/criminals/VerifyCriminalButton";
 import { IoPhotoPanel } from "@/components/criminals/IoPhotoPanel";
 import { DownloadPdfButton } from "./DownloadPdfButton";
+import { Alert } from "@/components/ui/feedback";
 
 const TABS = [
   { id: "overview", label: "Overview", hi: "अवलोकन" },
@@ -312,6 +314,7 @@ export function CriminalDetailView({
   const router = useRouter();
   const session = useAppSession();
   const [criminal, setCriminal] = useState(initialCriminal);
+  useBreadcrumbLabel(criminal.name);
   const [tab, setTab] = useState<TabId>(ioMode ? "records" : "overview");
   const canManage = canManageCriminalRecord(
     session.role,
@@ -343,28 +346,12 @@ export function CriminalDetailView({
 
   return (
     <section className="w-full space-y-6">
-      {/* Breadcrumb */}
-      <nav className="text-sm text-[var(--color-muted)]">
-        <Link href="/search" className="hover:text-[var(--color-primary)]">
-          Search
-        </Link>
-        {!ioMode ? (
-          <>
-            <span className="mx-2">/</span>
-            <Link href="/criminals" className="hover:text-[var(--color-primary)]">
-              Criminal Management
-            </Link>
-          </>
-        ) : null}
-        <span className="mx-2">/</span>
-        <span className="text-slate-800">Criminal Detail</span>
-      </nav>
 
       {viewOnly ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <Alert tone="warning">
           View only. This thana can see the record because a case is registered here.
           Only the police station of the person&apos;s address can edit, verify, or delete it.
-        </p>
+        </Alert>
       ) : null}
 
       {/* Header */}

@@ -31,6 +31,7 @@ import {
 } from "@/lib/record-type";
 import { PhotoUpload } from "./PhotoUpload";
 import { DistrictField } from "./DistrictField";
+import { Alert } from "@/components/ui/feedback";
 import {
   CriminalExtendedForm,
   initialExtended,
@@ -167,7 +168,7 @@ export function CriminalForm({
   return (
     <form onSubmit={handleSubmit} className="relative -mb-6 pb-24">
       {error && (
-        <p className="mb-6 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <Alert tone="error" className="mb-6">{error}</Alert>
       )}
 
       <section className="space-y-6 pr-1">

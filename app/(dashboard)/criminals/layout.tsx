@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import { LoadingState } from "@/components/ui/feedback";
 
 export default function CriminalsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <Suspense fallback={<p className="p-6 text-sm text-[var(--color-muted)]">Loading...</p>}>{children}</Suspense>;
+  return <Suspense fallback={<LoadingState className="p-6" />}>{children}</Suspense>;
 }

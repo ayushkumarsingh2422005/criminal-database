@@ -18,6 +18,7 @@ import { useAppSession } from "@/components/session/SessionProvider";
 import { formatDateTimeDisplay } from "@/lib/date-utils";
 import { VERIFICATION_STATUS_LABELS } from "@/lib/verification-shared";
 import type { VerificationStatus } from "@/lib/verification-shared";
+import { Alert, EmptyState, LoadingState } from "@/components/ui/feedback";
 import type {
   VerificationDashboard,
   VerificationDashboardRow,
@@ -96,7 +97,14 @@ export default function VerificationDashboardPage() {
   }, []);
 
   useEffect(() => {
-    void load(1, null);
+    // The home dashboard links here with ?status=overdue (etc.) pre-selected.
+    const fromUrl = new URLSearchParams(window.location.search).get("status");
+    const initial: Selection | null = STATUS_ORDER.includes(fromUrl as VerificationStatus)
+      ? { track: "criminal", status: fromUrl as VerificationStatus }
+      : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (initial) setSelection(initial);
+    void load(1, initial);
   }, [load]);
 
   function choose(next: Selection) {
@@ -124,7 +132,7 @@ export default function VerificationDashboardPage() {
       />
 
       {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <Alert tone="error">{error}</Alert>
       ) : null}
 
       <Card
@@ -171,7 +179,7 @@ export default function VerificationDashboardPage() {
             Overdue, due soon, up to date, and never verified use the same period for criminals and Dagis.
           </p>
         ) : loading ? (
-          <p className="text-sm text-[var(--color-muted)]">Loading records…</p>
+          <LoadingState label="Loading records…" />
         ) : (
           <RecordTable
             items={data?.items ?? []}
@@ -253,7 +261,7 @@ function RecordTable({
   onPage: (page: number) => void;
 }) {
   if (items.length === 0) {
-    return <p className="text-sm text-[var(--color-muted)]">No records in this group.</p>;
+    return <EmptyState title="No records in this group" />;
   }
 
   return (

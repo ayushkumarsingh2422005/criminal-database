@@ -42,20 +42,20 @@ export function Modal({
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-[var(--color-navy)]/60 backdrop-blur-[1px]"
         onClick={onClose}
         aria-label="Close modal"
       />
       <article
         className={`relative z-10 flex w-full ${widths[size]} max-h-[90vh] flex-col overflow-hidden rounded-xl bg-white shadow-xl`}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+        <header className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] border-l-4 border-l-[var(--color-primary)] bg-slate-50/60 px-5 py-3">
+          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
           <IconButton label="Close" variant="ghost" onClick={onClose}>
             <IconX />
           </IconButton>
         </header>
-        <section className="min-h-0 flex-1 overflow-y-auto p-6">{children}</section>
+        <section className="min-h-0 flex-1 overflow-y-auto p-5">{children}</section>
       </article>
     </section>
   );

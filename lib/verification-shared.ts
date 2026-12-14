@@ -1,4 +1,4 @@
-import type { VerificationRecord } from "@/models/Criminal";
+import type { VerificationLocation, VerificationRecord } from "@/models/Criminal";
 
 export type VerificationStatus = "overdue" | "due_soon" | "current" | "never";
 
@@ -118,6 +118,31 @@ export function buildVerificationSummary(input: {
   return { status, kind: "never" };
 }
 
+/** Returns a clean location, or undefined when latitude/longitude are missing or out of range. */
+export function parseVerificationLocation(raw: unknown): VerificationLocation | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const o = raw as Record<string, unknown>;
+  const latitude = Number(o.latitude);
+  const longitude = Number(o.longitude);
+  if (o.latitude == null || o.longitude == null) return undefined;
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return undefined;
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return undefined;
+
+  const accuracy = o.accuracyMeters == null ? NaN : Number(o.accuracyMeters);
+  const capturedAtDate = o.capturedAt ? new Date(String(o.capturedAt)) : null;
+  return {
+    latitude,
+    longitude,
+    ...(Number.isFinite(accuracy) && accuracy >= 0
+      ? { accuracyMeters: Math.round(accuracy * 10) / 10 }
+      : {}),
+    ...(capturedAtDate && !Number.isNaN(capturedAtDate.getTime())
+      ? { capturedAt: capturedAtDate.toISOString() }
+      : {}),
+    ...(o.mocked === true || o.mocked === "true" ? { mocked: true } : {}),
+  };
+}
+
 export function parseVerificationHistoryInput(raw: unknown): VerificationRecord[] {
   if (!Array.isArray(raw)) return [];
   const result: VerificationRecord[] = [];
@@ -129,11 +154,15 @@ export function parseVerificationHistoryInput(raw: unknown): VerificationRecord[
     if (!verifiedAt || !officerName) continue;
     const officerId = o.officerId ? String(o.officerId).trim() : undefined;
     const remark = o.remark ? String(o.remark).trim() : undefined;
+    const location = parseVerificationLocation(o.location);
+    const photo = o.photo ? String(o.photo).trim() : undefined;
     result.push({
       verifiedAt,
       officerName,
       ...(officerId ? { officerId } : {}),
       ...(remark ? { remark } : {}),
+      ...(location ? { location } : {}),
+      ...(photo ? { photo } : {}),
     });
   }
   return sortVerificationHistory(result);

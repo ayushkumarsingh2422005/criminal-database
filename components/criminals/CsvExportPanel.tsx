@@ -65,7 +65,10 @@ export function CsvExportPanel({
     setLoading(true);
     setError("");
 
-    const district = resolveDistrictForSave(districtSelect, districtCustom);
+    // Without district inputs, trust the district already inside `filters`.
+    const district = districtSelect
+      ? resolveDistrictForSave(districtSelect, districtCustom)
+      : filters.district;
     const exportFilters = { ...filters, district };
     const params = filtersToExportParams(exportFilters, [...selected]);
 

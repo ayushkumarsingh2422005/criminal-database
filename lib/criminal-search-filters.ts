@@ -28,6 +28,12 @@ export interface CriminalSearchFilters {
   associateMobile: string;
   associateAadhaar: string;
   bailerName: string;
+  /** overdue | due_soon | current | never (computed from last verification) */
+  verificationStatus: string;
+  /** Optional interval (days) to judge status against; empty = global setting */
+  verificationInterval: string;
+  /** Last verified more than N days ago (never verified also counts) */
+  notVerifiedDays: string;
 }
 
 export const emptySearchFilters = (): CriminalSearchFilters => ({
@@ -53,6 +59,9 @@ export const emptySearchFilters = (): CriminalSearchFilters => ({
   associateMobile: "",
   associateAadhaar: "",
   bailerName: "",
+  verificationStatus: "all",
+  verificationInterval: "",
+  notVerifiedDays: "",
 });
 
 export function filtersToSearchParams(

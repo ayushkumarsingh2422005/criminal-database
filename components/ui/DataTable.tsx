@@ -3,15 +3,18 @@ import { ReactNode } from "react";
 export function DataTable({
   children,
   className = "",
+  flush = false,
 }: {
   children: ReactNode;
   className?: string;
+  /** Drop the outer border/rounding (table fills its container). */
+  flush?: boolean;
 }) {
   return (
-    <section className={`w-full overflow-x-auto ${className}`}>
-      <table className="w-full text-left text-sm">
-        {children}
-      </table>
+    <section
+      className={`w-full overflow-x-auto ${flush ? "" : "rounded-lg border border-[var(--color-border)]"} ${className}`}
+    >
+      <table className="w-full text-left text-sm">{children}</table>
     </section>
   );
 }
@@ -19,7 +22,7 @@ export function DataTable({
 export function DataTableHead({ children }: { children: ReactNode }) {
   return (
     <thead>
-      <tr className="border-b border-[var(--color-border)] bg-slate-50">
+      <tr className="border-b border-[var(--color-border)] bg-[var(--color-primary-light)]">
         {children}
       </tr>
     </thead>
@@ -35,7 +38,7 @@ export function DataTableHeaderCell({
 }) {
   return (
     <th
-      className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)] ${className}`}
+      className={`px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-primary)] ${className}`}
     >
       {children}
     </th>
@@ -43,12 +46,12 @@ export function DataTableHeaderCell({
 }
 
 export function DataTableBody({ children }: { children: ReactNode }) {
-  return <tbody>{children}</tbody>;
+  return <tbody className="bg-white">{children}</tbody>;
 }
 
 export function DataTableRow({ children }: { children: ReactNode }) {
   return (
-    <tr className="border-b border-[var(--color-border)] hover:bg-slate-50/80">
+    <tr className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-slate-50/80">
       {children}
     </tr>
   );
@@ -61,5 +64,5 @@ export function DataTableCell({
   children: ReactNode;
   className?: string;
 }) {
-  return <td className={`px-4 py-3 align-middle ${className}`}>{children}</td>;
+  return <td className={`px-3 py-2 align-middle ${className}`}>{children}</td>;
 }

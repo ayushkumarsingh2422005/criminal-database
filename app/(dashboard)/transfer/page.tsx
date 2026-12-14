@@ -21,6 +21,7 @@ import { useAppSession } from "@/components/session/SessionProvider";
 import { canManageCriminalRecord } from "@/lib/criminal-access-shared";
 import { useTransferPoliceStations } from "@/lib/hooks/use-lookups";
 import type { CriminalRecord } from "@/lib/criminal-mapper";
+import { Alert, EmptyState, LoadingState } from "@/components/ui/feedback";
 
 type TransferRow = {
   id: string;
@@ -187,7 +188,7 @@ export default function TransferPage() {
       />
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <Alert tone="error">{error}</Alert>
       )}
 
       <Card title="New transfer request" subtitle="People whose address is at your thana">
@@ -249,11 +250,9 @@ export default function TransferPage() {
         subtitle={`${incomingPending.length} pending — accept to manage this person at ${session.policeStationName ?? "your thana"}. Cases stay visible where they are registered.`}
       >
         {loading ? (
-          <p className="py-8 text-center text-sm text-[var(--color-muted)]">Loading…</p>
+          <LoadingState />
         ) : incoming.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[var(--color-muted)]">
-            No incoming transfer requests.
-          </p>
+          <EmptyState title="No incoming transfer requests" />
         ) : (
           <TransferTable
             rows={incoming}
@@ -269,11 +268,9 @@ export default function TransferPage() {
         subtitle={`${outgoingPending.length} pending — waiting for destination PS to accept`}
       >
         {loading ? (
-          <p className="py-8 text-center text-sm text-[var(--color-muted)]">Loading…</p>
+          <LoadingState />
         ) : outgoing.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[var(--color-muted)]">
-            No outgoing transfer requests.
-          </p>
+          <EmptyState title="No outgoing transfer requests" />
         ) : (
           <TransferTable
             rows={outgoing}

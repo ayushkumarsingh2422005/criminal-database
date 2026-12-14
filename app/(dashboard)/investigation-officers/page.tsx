@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { usePoliceStations } from "@/lib/hooks/use-lookups";
 import { useAppSession } from "@/components/session/SessionProvider";
+import { Alert, EmptyState, LoadingState } from "@/components/ui/feedback";
 import {
   DataTable,
   DataTableBody,
@@ -136,13 +137,11 @@ export default function InvestigationOfficersPage() {
 
       <Card title="IO Accounts" subtitle="जांच अधिकारी">
         {loading ? (
-          <p className="py-8 text-center text-sm text-[var(--color-muted)]">Loading...</p>
+          <LoadingState />
         ) : error ? (
-          <p className="text-red-600">{error}</p>
+          <Alert tone="error">{error}</Alert>
         ) : ios.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[var(--color-muted)]">
-            No investigation officers yet.
-          </p>
+          <EmptyState title="No investigation officers yet" />
         ) : (
           <DataTable>
             <DataTableHead>
