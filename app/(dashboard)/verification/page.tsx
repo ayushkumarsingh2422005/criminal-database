@@ -19,7 +19,9 @@ import { formatDateTimeDisplay } from "@/lib/date-utils";
 import { VERIFICATION_STATUS_LABELS } from "@/lib/verification-shared";
 import type { VerificationStatus } from "@/lib/verification-shared";
 import { Alert, EmptyState, LoadingState } from "@/components/ui/feedback";
+import { verificationIntervalLabel } from "@/lib/verification-intervals";
 import type {
+  IntervalSummary,
   VerificationDashboard,
   VerificationDashboardRow,
   VerificationStatusCounts,
@@ -59,30 +61,26 @@ const STATUS_TONE: Record<
 };
 
 type Selection = {
-  track: "criminal" | "dagi";
-  status: VerificationStatus;
-  periodDays?: number;
+  status: VerificationStatus | null;
+  intervalDays: number | null;
 };
+
+const NO_SELECTION: Selection = { status: null, intervalDays: null };
 
 export default function VerificationDashboardPage() {
   const session = useAppSession();
   const [data, setData] = useState<VerificationDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [page, setPage] = useState(1);
 
-  const load = useCallback(async (nextPage: number, selected: Selection | null) => {
+  const load = useCallback(async (nextPage: number, selected: Selection) => {
     setLoading(true);
     setError("");
     const params = new URLSearchParams({ page: String(nextPage), limit: "15" });
-    if (selected) {
-      params.set("track", selected.track);
-      params.set("status", selected.status);
-      if (selected.track === "dagi" && selected.periodDays) {
-        params.set("period", String(selected.periodDays));
-      }
-    }
+    if (selected.status) params.set("status", selected.status);
+    if (selected.intervalDays) params.set("interval", String(selected.intervalDays));
     try {
       const res = await fetch(`/api/verification/dashboard?${params}`);
       const body = await res.json();
@@ -99,24 +97,33 @@ export default function VerificationDashboardPage() {
   useEffect(() => {
     // The home dashboard links here with ?status=overdue (etc.) pre-selected.
     const fromUrl = new URLSearchParams(window.location.search).get("status");
-    const initial: Selection | null = STATUS_ORDER.includes(fromUrl as VerificationStatus)
-      ? { track: "criminal", status: fromUrl as VerificationStatus }
-      : null;
+    const initial: Selection = STATUS_ORDER.includes(fromUrl as VerificationStatus)
+      ? { status: fromUrl as VerificationStatus, intervalDays: null }
+      : NO_SELECTION;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (initial) setSelection(initial);
+    setSelection(initial);
     void load(1, initial);
   }, [load]);
 
-  function choose(next: Selection) {
-    const same =
-      selection?.track === next.track &&
-      selection.status === next.status &&
-      selection.periodDays === next.periodDays;
-    const selected = same ? null : next;
-    setSelection(selected);
-    void load(1, selected);
+  function apply(next: Selection) {
+    setSelection(next);
+    void load(1, next);
   }
 
+  /** Clicking the same status tile again clears it; the interval filter stays. */
+  function chooseStatus(status: VerificationStatus) {
+    apply({
+      ...selection,
+      status: selection.status === status ? null : status,
+    });
+  }
+
+  function chooseInterval(intervalDays: number, status: VerificationStatus | null) {
+    const same = selection.intervalDays === intervalDays && selection.status === status;
+    apply(same ? NO_SELECTION : { intervalDays, status });
+  }
+
+  const hasSelection = !!(selection.status || selection.intervalDays);
   const scopeLabel =
     session.role === "superadmin"
       ? "All police stations"
@@ -124,59 +131,72 @@ export default function VerificationDashboardPage() {
         ? session.policeStationName
         : "Your thana";
 
+  const listTitle = [
+    selection.status ? VERIFICATION_STATUS_LABELS[selection.status].en : "Everyone",
+    selection.intervalDays ? `every ${selection.intervalDays} days` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <section className="w-full space-y-6">
+    <section className="w-full space-y-4">
       <PageHeader
         title="Verification Dashboard"
-        subtitle={`${scopeLabel} — one verification for every person, including Dagi. Due soon means the next check is within 7 days.`}
+        subtitle={`${scopeLabel} — each person is checked against their own interval, or the default when none is set. Due soon means the next check is within 7 days.`}
       />
 
-      {error ? (
-        <Alert tone="error">{error}</Alert>
-      ) : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
 
       <Card
         title="Verification"
         subtitle={
           data
-            ? `${data.criminalPeriodLabel} · ${data.criminal.total} people`
-            : "Loading period…"
+            ? `${data.criminal.total} people · ${data.criminalPeriodLabel}`
+            : "Loading…"
         }
       >
         <StatusGrid
           counts={data?.criminal}
           loading={loading && !data}
-          activeStatus={selection?.track === "criminal" ? selection.status : null}
-          onSelect={(status) => choose({ track: "criminal", status })}
+          activeStatus={selection.status}
+          onSelect={chooseStatus}
         />
       </Card>
 
       <Card
-        title={selection ? selectionTitle(selection) : "Records"}
+        title="By verification interval"
         subtitle={
-          selection
-            ? `${data?.total ?? 0} matching records`
-            : "Choose a status above to list the people in that group."
+          data
+            ? `${data.ownInterval} ${data.ownInterval === 1 ? "person has" : "people have"} their own interval · ${data.usingDefault} follow the default (${data.criminalFrequencyDays} days). Click an interval or a number to list people.`
+            : "Loading…"
+        }
+      >
+        <IntervalTable
+          intervals={data?.intervals ?? []}
+          loading={loading && !data}
+          selection={selection}
+          onSelect={chooseInterval}
+        />
+      </Card>
+
+      <Card
+        title={hasSelection ? listTitle : "Records"}
+        subtitle={
+          hasSelection
+            ? `${data?.total ?? 0} matching records, longest unverified first`
+            : "Choose a status or an interval above to list the people in that group."
         }
         action={
-          selection ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSelection(null);
-                void load(1, null);
-              }}
-            >
+          hasSelection ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => apply(NO_SELECTION)}>
               Clear
             </Button>
           ) : null
         }
       >
-        {!selection ? (
+        {!hasSelection ? (
           <p className="text-sm text-[var(--color-muted)]">
-            Overdue, due soon, up to date, and never verified use the same period for criminals and Dagis.
+            Combine them to narrow down, for example overdue people on a 30-day interval.
           </p>
         ) : loading ? (
           <LoadingState label="Loading records…" />
@@ -193,10 +213,130 @@ export default function VerificationDashboardPage() {
   );
 }
 
-function selectionTitle(selection: Selection) {
-  return VERIFICATION_STATUS_LABELS[selection.status].en;
+function CountCell({
+  count,
+  tone,
+  active,
+  onClick,
+}: {
+  count: number;
+  tone: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  if (count === 0) {
+    return <span className="px-2 text-slate-300">0</span>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-w-8 rounded-md px-2 py-0.5 text-sm font-semibold hover:bg-slate-100 ${tone} ${
+        active ? "bg-slate-100 ring-1 ring-slate-400" : ""
+      }`}
+    >
+      {count}
+    </button>
+  );
 }
 
+function IntervalTable({
+  intervals,
+  loading,
+  selection,
+  onSelect,
+}: {
+  intervals: IntervalSummary[];
+  loading: boolean;
+  selection: Selection;
+  onSelect: (days: number, status: VerificationStatus | null) => void;
+}) {
+  if (loading) return <LoadingState label="Loading intervals…" />;
+  if (intervals.length === 0) return <EmptyState title="No people to show" />;
+
+  return (
+    <DataTable>
+      <DataTableHead>
+        <DataTableHeaderCell>Interval</DataTableHeaderCell>
+        <DataTableHeaderCell>People</DataTableHeaderCell>
+        <DataTableHeaderCell>Picked on record</DataTableHeaderCell>
+        {STATUS_ORDER.map((status) => (
+          <DataTableHeaderCell key={status}>
+            {VERIFICATION_STATUS_LABELS[status].en}
+          </DataTableHeaderCell>
+        ))}
+        <DataTableHeaderCell>Overdue share</DataTableHeaderCell>
+      </DataTableHead>
+      <DataTableBody>
+        {intervals.map((row) => {
+          const overdueShare =
+            row.counts.total > 0 ? Math.round((row.counts.overdue / row.counts.total) * 100) : 0;
+          return (
+            <DataTableRow key={row.days}>
+              <DataTableCell>
+                <button
+                  type="button"
+                  onClick={() => onSelect(row.days, null)}
+                  className={`font-medium text-[var(--color-primary)] hover:underline ${
+                    selection.intervalDays === row.days && !selection.status ? "underline" : ""
+                  }`}
+                >
+                  {verificationIntervalLabel(row.days)}
+                </button>
+                {row.isDefault ? (
+                  <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    Default
+                  </span>
+                ) : null}
+              </DataTableCell>
+              <DataTableCell>
+                <span className="font-semibold">{row.counts.total}</span>
+              </DataTableCell>
+              <DataTableCell>
+                <span className="text-sm text-[var(--color-muted)]">
+                  {row.chosen} of {row.counts.total}
+                </span>
+              </DataTableCell>
+              {STATUS_ORDER.map((status) => (
+                <DataTableCell key={status}>
+                  <CountCell
+                    count={row.counts[status]}
+                    tone={STATUS_TONE[status].count}
+                    active={selection.intervalDays === row.days && selection.status === status}
+                    onClick={() => onSelect(row.days, status)}
+                  />
+                </DataTableCell>
+              ))}
+              <DataTableCell>
+                <section className="flex items-center gap-2">
+                  <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200">
+                    <span
+                      className="block h-full bg-red-500"
+                      style={{ width: `${overdueShare}%` }}
+                    />
+                  </span>
+                  <span className="text-xs text-[var(--color-muted)]">{overdueShare}%</span>
+                </section>
+              </DataTableCell>
+            </DataTableRow>
+          );
+        })}
+      </DataTableBody>
+    </DataTable>
+  );
+}
+
+/** "Overdue by 12 days" / "Due in 3 days" next to the due date. */
+function dueHint(row: VerificationDashboardRow): string | null {
+  if (!row.nextVerificationDue) return null;
+  const days = Math.round(
+    (new Date(row.nextVerificationDue).getTime() - Date.now()) / (24 * 60 * 60 * 1000)
+  );
+  if (Number.isNaN(days)) return null;
+  if (days < 0) return `Overdue by ${-days} day${days === -1 ? "" : "s"}`;
+  if (days === 0) return "Due today";
+  return `Due in ${days} day${days === 1 ? "" : "s"}`;
+}
 function StatusGrid({
   counts,
   loading,
@@ -291,7 +431,7 @@ function RecordTable({
                 </p>
               </DataTableCell>
               <DataTableCell>{row.thana ?? "—"}</DataTableCell>
-              <DataTableCell>{row.periodLabel}</DataTableCell>
+              <DataTableCell>{verificationIntervalLabel(row.frequencyDays)}</DataTableCell>
               <DataTableCell>
                 <Badge variant={VERIFICATION_STATUS_LABELS[row.status].variant}>
                   {VERIFICATION_STATUS_LABELS[row.status].en}
@@ -301,9 +441,16 @@ function RecordTable({
                 {row.lastVerifiedAt ? formatDateTimeDisplay(row.lastVerifiedAt) : "—"}
               </DataTableCell>
               <DataTableCell>
-                {row.nextVerificationDue
-                  ? formatDateTimeDisplay(row.nextVerificationDue)
-                  : "—"}
+                {row.nextVerificationDue ? formatDateTimeDisplay(row.nextVerificationDue) : "—"}
+                {dueHint(row) ? (
+                  <p
+                    className={`text-xs ${
+                      row.status === "overdue" ? "font-medium text-red-700" : "text-[var(--color-muted)]"
+                    }`}
+                  >
+                    {dueHint(row)}
+                  </p>
+                ) : null}
               </DataTableCell>
             </DataTableRow>
           ))}

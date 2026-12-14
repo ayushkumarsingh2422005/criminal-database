@@ -9,9 +9,8 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") ?? "1", 10);
     const limit = parseInt(searchParams.get("limit") ?? "15", 10);
     const data = await getVerificationDashboard(session, {
-      track: searchParams.get("track"),
       status: searchParams.get("status"),
-      period: searchParams.get("period"),
+      interval: parseInt(searchParams.get("interval") ?? "", 10) || null,
       page: Number.isFinite(page) ? page : 1,
       limit: Number.isFinite(limit) ? limit : 15,
     });

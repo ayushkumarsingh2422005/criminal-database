@@ -16,11 +16,13 @@ export type VerificationDashboardRow = {
   periodLabel: string;
 };
 
-export type DagiPeriodSummary = {
-  key: "monthly" | "quarterly" | "half_yearly" | "yearly";
+/** People grouped by the interval they are actually judged against. */
+export type IntervalSummary = {
   days: number;
-  en: string;
-  hi: string;
+  /** True when this is the default interval from Verification Settings. */
+  isDefault: boolean;
+  /** How many of these people picked this interval themselves (the rest follow the default). */
+  chosen: number;
   counts: VerificationStatusCounts;
 };
 
@@ -28,13 +30,16 @@ export type VerificationDashboard = {
   criminalFrequencyDays: number;
   criminalPeriodLabel: string;
   criminal: VerificationStatusCounts;
-  dagiPeriods: DagiPeriodSummary[];
+  /** One row per interval in use, shortest first. */
+  intervals: IntervalSummary[];
+  /** People with their own interval vs. those following the default. */
+  ownInterval: number;
+  usingDefault: number;
   items: VerificationDashboardRow[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
-  track: "criminal" | "dagi" | null;
   status: VerificationStatus | null;
-  periodDays: number | null;
+  intervalDays: number | null;
 };

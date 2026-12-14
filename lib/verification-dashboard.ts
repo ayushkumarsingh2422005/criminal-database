@@ -13,13 +13,14 @@ import {
 } from "@/lib/verification-shared";
 import { isDagi } from "@/lib/record-type";
 import type {
+  IntervalSummary,
   VerificationDashboard,
   VerificationDashboardRow,
   VerificationStatusCounts,
 } from "@/lib/verification-dashboard-types";
 
 export type {
-  DagiPeriodSummary,
+  IntervalSummary,
   VerificationDashboard,
   VerificationDashboardRow,
   VerificationStatusCounts,
@@ -80,9 +81,9 @@ function isStatus(value: string | null): value is VerificationStatus {
 export async function getVerificationDashboard(
   session: SessionPayload,
   query: {
-    track?: string | null;
     status?: string | null;
-    period?: string | null;
+    /** Only people judged against this interval (days). */
+    interval?: number | null;
     page?: number;
     limit?: number;
   }
@@ -126,13 +127,33 @@ export async function getVerificationDashboard(
     frequencyDays: number;
   };
 
+  const byInterval = new Map<number, IntervalSummary>();
+  let ownInterval = 0;
+
   const classified: Classified[] = docs.map((doc) => {
     const recordType = isDagi(doc.recordType) ? "dagi" : "criminal";
     const criminalLast = asIso(doc.lastVerifiedAt);
     // A record's own interval wins; the default only fills in when it has none.
-    const frequencyDays = doc.verificationIntervalDays ?? criminalFrequencyDays;
+    const chosen = doc.verificationIntervalDays ?? null;
+    const frequencyDays = chosen ?? criminalFrequencyDays;
     const criminalStatus = statusFromLast(criminalLast, frequencyDays);
     addCount(criminal, criminalStatus);
+
+    let group = byInterval.get(frequencyDays);
+    if (!group) {
+      group = {
+        days: frequencyDays,
+        isDefault: frequencyDays === criminalFrequencyDays,
+        chosen: 0,
+        counts: emptyCounts(),
+      };
+      byInterval.set(frequencyDays, group);
+    }
+    addCount(group.counts, criminalStatus);
+    if (chosen != null) {
+      group.chosen += 1;
+      ownInterval += 1;
+    }
 
     return {
       id: doc._id.toString(),
@@ -149,15 +170,20 @@ export async function getVerificationDashboard(
     };
   });
 
-  const track = query.track === "criminal" ? "criminal" : null;
   const status = query.status && isStatus(query.status) ? query.status : null;
+  const intervalDays = query.interval && query.interval > 0 ? query.interval : null;
 
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(50, Math.max(1, query.limit ?? 15));
 
+  // A list needs a status or an interval to pick from; otherwise show nothing.
   let matched: Classified[] = [];
-  if (status) {
-    matched = classified.filter((row) => row.criminalStatus === status);
+  if (status || intervalDays) {
+    matched = classified.filter(
+      (row) =>
+        (!status || row.criminalStatus === status) &&
+        (!intervalDays || row.frequencyDays === intervalDays)
+    );
   }
 
   matched.sort((a, b) => {
@@ -209,14 +235,15 @@ export async function getVerificationDashboard(
     criminalFrequencyDays,
     criminalPeriodLabel: `Default: every ${criminalFrequencyDays} days`,
     criminal,
-    dagiPeriods: [],
+    intervals: [...byInterval.values()].sort((a, b) => a.days - b.days),
+    ownInterval,
+    usingDefault: criminal.total - ownInterval,
     items,
     total,
     page,
     limit,
     totalPages: total === 0 ? 0 : Math.ceil(total / limit),
-    track,
     status,
-    periodDays: null,
+    intervalDays,
   };
 }
